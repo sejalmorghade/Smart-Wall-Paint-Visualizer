@@ -1,11 +1,17 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api } from '../services/api';
+import { api, subscribeToAuthExpired } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    return subscribeToAuthExpired(() => {
+      setUser((currentUser) => (currentUser ? null : currentUser));
+    });
+  }, []);
 
   const fetchCurrentUser = useCallback(async () => {
     try {

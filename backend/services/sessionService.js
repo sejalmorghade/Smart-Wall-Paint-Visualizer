@@ -17,16 +17,16 @@ export async function startSession(userId) {
   return sessionIdentifier;
 }
 
-export async function touchSession(sessionIdentifier) {
-  if (!sessionIdentifier) return;
-  const session = await UserSession.findOne({ sessionIdentifier, endedAt: null });
-  if (!session) return;
+export async function touchSession(sessionIdentifier, userId) {
+  if (!sessionIdentifier || !userId) return false;
+  const session = await UserSession.findOne({ sessionIdentifier, userId, endedAt: null });
+  if (!session) return false;
 
   const configs = await getConfigMap();
   const timeoutMs = (Number(configs.sessionInactivityMinutes) || 30) * 60 * 1000;
   const now = new Date();
 
-  if (now.getTime() - session.lastActivityAt.getTime() > timeoutMs) {
+  if (now.getTime() - session.lastActivityAt.getTime() >= timeoutMs) {
     const endedAt = new Date(session.lastActivityAt.getTime() + timeoutMs);
     const durationSeconds = Math.max(
       0,
@@ -36,11 +36,12 @@ export async function touchSession(sessionIdentifier) {
     session.durationSeconds = durationSeconds;
     session.endReason = 'inactivity_timeout';
     await session.save();
-    return;
+    return false;
   }
 
   session.lastActivityAt = now;
   await session.save();
+  return true;
 }
 
 export async function closeSession(sessionIdentifier, reason = 'logout') {

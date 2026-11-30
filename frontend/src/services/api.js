@@ -1,10 +1,22 @@
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const AUTH_FLOW_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/csrf', '/auth/logout'];
+const authExpiredSubscribers = new Set();
 
 function getCookieValue(name) {
   const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
   return match ? decodeURIComponent(match[2]) : '';
+}
+
+function isAuthFlowRequest(url) {
+  const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '');
+  return AUTH_FLOW_ENDPOINTS.some((endpoint) => path === endpoint || path.endsWith(endpoint));
+}
+
+export function subscribeToAuthExpired(subscriber) {
+  authExpiredSubscribers.add(subscriber);
+  return () => authExpiredSubscribers.delete(subscriber);
 }
 
 export const api = axios.create({
@@ -22,6 +34,19 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = error.config?.url;
+    if (error.response?.status === 401 && requestUrl && !isAuthFlowRequest(requestUrl)) {
+      for (const subscriber of authExpiredSubscribers) {
+        subscriber();
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Resolves a stored media URL so local development fallback paths (/uploads/...)

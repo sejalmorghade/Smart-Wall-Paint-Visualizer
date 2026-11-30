@@ -19,12 +19,12 @@ export async function authenticate(req, res, next) {
       return sendError(res, 401, 'Invalid authentication session');
     }
 
-    req.user = user;
-    req.sessionIdentifier = decoded.sid || null;
-
-    if (req.sessionIdentifier) {
-      touchSession(req.sessionIdentifier).catch(() => {});
+    if (!decoded.sid || !(await touchSession(decoded.sid, user._id))) {
+      return sendError(res, 401, 'Invalid authentication session');
     }
+
+    req.user = user;
+    req.sessionIdentifier = decoded.sid;
 
     return next();
   } catch (err) {

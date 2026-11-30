@@ -10,6 +10,7 @@ import { Color } from '../models/Color.js';
 import { Pattern } from '../models/Pattern.js';
 import { Project } from '../models/Project.js';
 import { SystemConfig } from '../models/SystemConfig.js';
+import { AUTH_COOKIE_NAME } from '../middleware/authMiddleware.js';
 import { ensureDefaultConfigs } from '../services/configService.js';
 import { deleteStoredMedia } from '../services/mediaService.js';
 
@@ -175,6 +176,41 @@ describe('WallPalette End-to-End Integration (MongoDB + Express)', () => {
       email: 'bob@test.local',
       password: 'Password123',
     });
+  });
+
+  it('rejects the original authentication cookie after logout', async () => {
+    const logoutAgent = request.agent(app);
+    const csrfRes = await logoutAgent.get('/api/auth/csrf');
+    const csrfToken = csrfRes.body.data.csrfToken;
+
+    const regRes = await logoutAgent.post('/api/auth/register').send({
+      name: 'Logout Test User',
+      email: 'logout-session@test.local',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+    });
+    expect(regRes.status).toBe(201);
+
+    const loginRes = await logoutAgent.post('/api/auth/login').send({
+      email: 'logout-session@test.local',
+      password: 'Password123',
+    });
+    expect(loginRes.status).toBe(200);
+    const originalAuthCookie = extractCookieValue(
+      loginRes.headers['set-cookie'],
+      AUTH_COOKIE_NAME
+    );
+    expect(originalAuthCookie).toBeTruthy();
+
+    const logoutRes = await logoutAgent
+      .post('/api/auth/logout')
+      .set('X-CSRF-Token', csrfToken);
+    expect(logoutRes.status).toBe(200);
+
+    const protectedRes = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', `${AUTH_COOKIE_NAME}=${originalAuthCookie}`);
+    expect(protectedRes.status).toBe(401);
   });
 
   it('blocks state-changing authenticated requests without CSRF header', async () => {
