@@ -1,186 +1,175 @@
-# WallPalette User Guide
+# WallPalette – User Guide
 
-**Project:** WallPalette — Smart Wall Paint Visualizer
+**Project:** Smart Wall Paint Visualizer
+**Product Name:** WallPalette
 **Tagline:** Visualize Your Space. Choose Your Shade.
+**Version:** 1.0.0
 
-## 1. Introduction and purpose
+---
 
-WallPalette is a web-based application that helps users preview paint colours and basic patterns on selected areas of their room photographs. It provides tools for manual wall selection, colour and pattern trials, side-by-side comparison, saving designs, and downloading the final painted image.
+## 1. Introduction
 
-This guide covers the implemented features available to normal users and administrators.
+WallPalette is a web-based Smart Wall Paint Visualizer that helps users preview different paint colours and patterns on their room images before making a painting decision.
 
-## 2. System requirements and supported environment
+Users can upload room images, manually select wall regions using Brush or Polygon tools, apply colours and patterns, adjust paint settings, compare previews, and save or download their designs.
 
-Use WallPalette with a modern desktop or tablet web browser. Google Chrome is the browser used in the documented manual verification.
+The application provides separate User and Admin roles.
 
-Recommended capabilities:
+## 2. System Requirements
 
-- JavaScript enabled
-- HTML5 Canvas support
-- Cookies enabled
-- Support for JPG and PNG image files
-- Network access to the WallPalette frontend and backend
-- A browser that allows image downloads
+### 2.1 Supported Devices
 
-The application is built with React.js and Vite on the frontend and Node.js, Express.js, and MongoDB on the backend.
+- Desktop computers and laptops.
+- Tablets with a supported modern web browser.
 
-For a local development environment, the documented addresses are:
+### 2.2 Supported Browsers
 
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:5000`
+Use an updated version of a modern browser such as:
 
-The deployed address may be different. Use the URL provided by the application administrator.
+- Google Chrome
+- Microsoft Edge
+- Mozilla Firefox
 
-## 3. Getting started and opening the application
+### 2.3 Image Requirements
 
-1. Open a supported browser.
-2. Enter the WallPalette frontend address.
-3. If you are not logged in, the application opens the Login page or redirects you to it.
-4. Log in with an existing account or select the registration option to create a normal user account.
-5. Normal users are taken to `/dashboard`.
-6. Administrators are taken to `/admin`.
+- Supported formats: JPG, JPEG, and PNG.
+- Upload images that clearly show the room and its walls.
+- Use images that you own or have permission to use.
+- Image uploads must comply with the application's configured size and dimension limits.
 
-Use Logout from the user or administrator navigation when you finish.
+## 3. Accessing WallPalette
 
-## 4. User registration and login
+Open the deployed application using:
 
-### 4.1 Register a new account
+**https://wallpalette.duckdns.org**
 
-1. Open the Login page.
-2. Select the registration page.
-3. Enter your full name.
-4. Enter a valid email address.
-5. Enter a password.
-6. Confirm the password.
-7. Submit the registration form.
+The application provides Login and Registration options.
 
-The password must:
+## 4. User Registration
 
-- Contain at least 8 characters
-- Contain at least one letter
-- Contain at least one number
+New users can create an account by following these steps:
 
-The password confirmation must match the password. Public registration creates a normal user account; registration does not grant Administrator access.
+1. Open the WallPalette application.
+2. Select the Register option.
+3. Enter the required registration details.
+4. Submit the registration form.
+5. After successful registration, log in using the registered credentials.
 
-After successful registration, you are redirected to the Login page.
+Use a valid email address and a secure password.
 
-### 4.2 Log in
+## 5. User Login
 
-1. Enter your registered email address.
-2. Enter your password.
-3. Select Sign In.
+1. Open the application.
+2. Enter your registered email address.
+3. Enter your password.
+4. Select Login.
+5. After successful authentication, the User Dashboard will open.
 
-A normal user is redirected to the User Dashboard. An administrator is redirected to the Admin Dashboard.
+Users can log out using the Logout option.
 
-### 4.3 Log out
+## 6. User Dashboard
 
-Use the Logout control in the user or Admin layout. Logging out closes the active session and clears the authentication cookie.
+The User Dashboard provides access to the main application features.
 
-## 5. User dashboard overview
+Users can:
 
-The User Dashboard contains:
+- Upload room images.
+- Create and manage painting projects.
+- Select wall regions.
+- Apply paint colours and patterns.
+- Preview design changes.
+- Save and download designs.
+- Access previously saved designs.
+- Submit feedback.
 
-- A welcome heading
-- A Start New Visualization button
-- Recent saved designs
-- A link to view all saved designs
-- A list of existing room projects
-- Links to edit walls or open a preview
-- An optional user satisfaction feedback form
+## 7. Uploading a Room Image
 
-The dashboard only shows data associated with the logged-in account.
+1. Open the image upload section from the dashboard.
+2. Select a JPG, JPEG, or PNG room image.
+3. Enter a project name if the upload form requests one. The application stores a project name with every uploaded room image.
+4. Confirm that you own the image or have permission to use it.
+5. Submit the upload.
+6. After successful upload, proceed to wall selection.
 
-## 6. Uploading a room image
+**Tip:** Use a clear room photograph with visible wall boundaries for better manual selection.
 
-Open **Upload** from the user navigation or select **Start New Visualization** from the dashboard.
+## 8. Wall Selection
 
-### 6.1 Supported formats
+WallPalette provides two manual wall-selection tools:
 
-The upload page accepts JPG and PNG images. Valid file examples include `.jpg`, `.jpeg`, and `.png`.
+### 8.1 Polygon Selection
 
-The upload interface may apply:
+1. Open the wall-selection workspace.
+2. Select the Polygon tool.
+3. Click around the boundary of the wall to create selection points.
+4. Complete the polygon to create the selected region.
+5. Repeat the process for additional wall regions if required.
+6. Edit or remove selections when necessary.
 
-- A configured upload size limit
-- Maximum image width and height limits
+Polygon selection is useful for walls with relatively clear and straight boundaries.
 
-Choose a clear photograph that shows the wall areas you want to visualize.
-
-### 6.2 Upload steps
-
-1. Enter an optional project name.
-2. Select **Browse Files**.
-3. Choose a JPG or PNG room photograph.
-4. Review the selected file and image preview.
-5. Select the ownership confirmation checkbox.
-6. Select **Continue to Wall Selection**.
-
-The ownership confirmation states that the image is owned by you or that you have permission to use it. The application records this confirmation but does not independently verify image ownership.
-
-Do not upload images that contain sensitive personal information or that you are not authorized to use.
-
-## 7. Selecting walls manually using Brush and Polygon
-
-WallPalette uses manual wall selection. It does not automatically detect walls.
-
-### 7.1 Open the wall-selection workspace
-
-After uploading, the application opens the Wall Selection page. You can also open it from an existing project using **Edit Walls** or from a project card.
-
-### 7.2 Use the Brush tool
+### 8.2 Brush Selection
 
 1. Select the Brush tool.
-2. Adjust the brush size if needed.
-3. Draw across the wall area on the canvas.
-4. Finish the brush stroke.
-5. The new region appears in the wall-region list.
+2. Adjust the brush size if the option is available.
+3. Move the brush over the wall area to select it.
+4. Add or remove selected areas using the available selection controls.
+5. Repeat until the required wall region is covered.
 
-Use **Undo**, **Clear All**, or a region's remove control to correct selections.
+Brush selection is useful for irregular wall boundaries and detailed areas.
 
-### 7.3 Use the Polygon tool
+### 8.3 Managing Wall Selections
 
-1. Select the Polygon tool.
-2. Click around the boundary of the wall area.
-3. Create at least three points.
-4. Close the polygon at the starting point or use the completed polygon control provided by the workspace.
-5. The new region appears in the wall-region list.
+- Multiple wall regions can be selected.
+- Users can edit or remove selections.
+- Separate regions can be used to create dual-tone designs.
+- Review the selected areas before proceeding.
 
-### 7.4 Edit multiple regions
+**Note:** Wall detection and selection are manual. The application does not automatically detect walls using AI.
 
-You can add several regions and assign different colours or patterns to each region. Use the region list to select an active region.
+## 9. Choosing Paint Colours
 
-Before leaving the wall-selection page:
+1. Open the colour selection section.
+2. Browse the available colour palette.
+3. Select a colour to apply it to the selected wall region.
+4. Review the preview.
+5. Repeat for other selected regions if required.
 
-- Select **Save Selection** to keep the current wall regions.
-- Select **Choose Paint Colours** to save the selection and continue to the preview page.
+Colour information may include:
 
-For existing projects without an ownership confirmation, the page asks you to confirm ownership or permission before saving changes.
+- Colour name
+- HEX code
+- RGB values
+- Brand
+- Available finishes
+- Colour category
 
-## 8. Applying paint colours
+The available colour options depend on the catalogue maintained by the Admin.
 
-1. Open the preview workspace for a project.
-2. Select a wall region.
-3. Open the paint colour section.
-4. Search or browse the administrator-managed catalogue.
-5. Select a colour.
-6. Review the painted preview.
+## 10. Applying Patterns
 
-Paint selection updates the active region. Multiple regions can use different colours, allowing a dual-tone or multi-region result.
+1. Open the pattern selection section.
+2. Browse the available patterns.
+3. Select a pattern.
+4. Apply it to the selected wall region.
+5. Review the resulting preview.
 
-## 9. Applying patterns
+Pattern availability depends on the patterns maintained in the application catalogue.
 
-1. Open the preview workspace.
-2. Select a wall region.
-3. Open the Basic Patterns section.
-4. Select an active pattern.
-5. Review the pattern in the painted preview.
+## 11. Adjusting Paint Settings
 
-A selected pattern replaces the selected colour setting for that region. Pattern scaling and repeat behavior are determined by the active pattern's catalogue settings.
+Users can customize the appearance of the selected paint using the available settings.
 
-## 10. Selecting finishes and adjusting opacity
+### 11.1 Opacity
 
-### 10.1 Finish selection
+Opacity controls how strongly the applied colour or pattern appears over the original wall image.
 
-For a solid paint colour, select one of the finishes made available for that colour. The supported finish values include:
+- Higher opacity makes the applied paint more prominent.
+- Lower opacity allows more of the original image to remain visible.
+
+### 11.2 Paint Finish
+
+Available paint finishes may include:
 
 - Matte
 - Eggshell
@@ -188,269 +177,218 @@ For a solid paint colour, select one of the finishes made available for that col
 - Semi-gloss
 - Gloss
 
-The available finish values depend on the finish options stored for the selected catalogue colour.
+The available finishes depend on the selected colour's catalogue configuration.
 
-### 10.2 Opacity
+## 12. Creating Dual-Tone Designs
 
-Use the opacity control to adjust how strongly the applied colour or pattern appears on the wall region.
+Users can create dual-tone designs by applying different colours to multiple selected wall regions.
 
-Lower opacity creates a lighter or more transparent effect. Higher opacity creates stronger coverage.
+Steps:
 
-Each region's finish and opacity settings are saved with the project and saved-design snapshots.
+1. Select the first wall region.
+2. Apply the desired colour.
+3. Select another wall region.
+4. Apply a different colour.
+5. Review the combined preview.
+6. Adjust the selections or colours if required.
 
-## 11. Before/After preview and side-by-side comparison
+## 13. Previewing Designs
 
-The preview page provides these modes:
+WallPalette provides preview options to help users evaluate their paint choices.
 
-- **Painted Preview**: Shows the painted room canvas.
-- **Original (Before)**: Shows the unchanged room image.
-- **Before / After Side-by-Side**: Displays the original and painted images in separate panels.
+Users can:
 
-Use the Preview Mode buttons to switch modes.
+- View the original room image.
+- View the painted result.
+- Compare before-and-after appearances.
+- Use side-by-side comparison where available.
+- Try different colour and pattern combinations.
 
-The preview is a visual estimate. Screen settings, lighting, wall texture, and paint product differences may cause the actual result to look different.
+Users can make multiple design trials before saving their preferred result.
 
-## 12. Saving a design
+**Note:** The preview is a visual representation of the selected paint settings. Actual paint appearance may vary depending on lighting, surface texture, and display settings.
 
-1. Create and adjust at least one wall region.
-2. Apply colours or patterns.
-3. Select **Save Design**.
-4. Enter a design name of 1 to 100 characters.
-5. If this is an existing project without an ownership confirmation, select the confirmation checkbox.
-6. Submit the save form.
+## 14. Saving a Design
 
-WallPalette stores:
+1. Complete the wall selection and paint customization.
+2. Review the final preview.
+3. Select the Save Design option.
+4. Follow any confirmation prompts.
+5. The saved design becomes available through the saved designs section.
 
-- The design name
-- A snapshot of wall selections
-- Region colour/pattern settings
-- The generated design image
-- The creation date
+Users can save multiple design trials for a project.
 
-The application allows multiple independent design versions for a project.
+## 15. Viewing Saved Designs
 
-## 13. Downloading a design
+1. Open the Saved Designs section from the dashboard.
+2. Browse the available saved designs.
+3. Select a design to view its details or preview.
+4. Use the available actions to manage or download the design.
 
-1. Open the preview page.
-2. Apply and review the wall selections.
-3. Select **Download**.
-4. The browser downloads the final painted image as a PNG file.
+Saved designs are associated with their respective user accounts.
 
-The export uses the project image dimensions and the current region settings.
+## 16. Downloading a Design
 
-## 14. Viewing and reopening saved designs
+1. Open the required saved design or its preview.
+2. Select the Download option.
+3. The design image will be downloaded to the device, subject to browser download settings.
 
-### 14.1 View saved designs
+## 17. Submitting Feedback
 
-Open **Saved Designs** from the user navigation. The page lists designs from your projects.
+Users can submit feedback about their experience.
 
-From the dashboard, you can also view recent saved designs or select **View All Saved Designs**.
+1. Open the feedback section.
+2. Select a rating from 1 to 5.
+3. Enter an optional comment.
+4. Submit the feedback.
 
-### 14.2 Reopen a saved design
+Feedback helps administrators review user satisfaction.
 
-1. Find the design in the saved-design list.
-2. Select **Open Saved Visualization** or its equivalent design card button.
-3. The preview opens with the saved wall-selection snapshot and settings.
+## 18. Admin Access
 
-Saved designs can be used as trials. Existing saved designs remain readable even if their project predates ownership-confirmation fields.
+Administrators use the Admin role to access application management features.
 
-## 15. Submitting user feedback
+After logging in with valid Admin credentials, the Admin Dashboard becomes available.
 
-1. Open the User Dashboard.
-2. Find **Share Your Feedback (Optional)**.
-3. Select a rating from 1 to 5.
-4. Add an optional comment.
-5. Submit the feedback.
+The Admin Dashboard provides access to the management modules and application statistics.
 
-The comment field accepts up to 1,000 characters. After successful submission, WallPalette displays a thank-you success message.
+## 19. Admin Dashboard and Management
 
-## 16. Admin login and dashboard overview
+### 19.1 Dashboard KPIs
 
-An account must have the `admin` role to access administrator pages.
+The Admin Dashboard displays key application metrics, including:
 
-After admin login, the sidebar provides:
-
-- Dashboard
-- Colour Management
-- Design Management
-- User Activity
-- Saved Designs Overview
-- System Configurations
-- User Management
-- User Feedback
-
-The Admin Dashboard displays:
-
-- Total room images uploaded
-- Total saved designs
-- Average completed-session duration
-- User satisfaction rating
-- Total feedback submissions
-
-Use **Refresh** to update the displayed dashboard information manually.
-
-## 17. Admin colour and pattern management
-
-### 17.1 Colour management
-
-Open **Colour Management**.
-
-Administrators can:
-
-1. Search colours by name, HEX value, or brand.
-2. Select **Add New Colour**.
-3. Enter the name, HEX value, brand, category names, and finishes.
-4. Set whether the colour is active.
-5. Save the colour.
-
-Existing colours can be edited or removed. A referenced colour is deactivated instead of permanently deleted when existing projects or saved designs depend on it.
-
-### 17.2 Pattern management
-
-Open **Design Management**.
-
-Administrators can:
-
-1. Select **Add New Design**.
-2. Enter the name, description, category, scale, and repeat setting.
-3. Upload a JPG or PNG pattern image.
-4. Set whether the pattern is active.
-5. Save the pattern.
-
-Existing patterns can be edited or removed. A referenced pattern is deactivated when existing projects or saved designs depend on it.
-
-## 18. Admin user management
-
-Open **User Management**.
-
-Administrators can:
-
-- Search by name or email
-- Filter by user or admin role
-- Refresh the list
-- View account details
-- Create a new account
-- Edit name, email, role, or password
-- Request deletion of eligible accounts
-
-The administrator cannot delete their own account. Deletion is also blocked while a user has:
-
-- Projects
-- Sessions
-- Feedback
-- System-configuration history
-
-Use the confirmation dialog before requesting deletion.
-
-In the transaction-capable production database configuration, account deletion and password/session updates use database transactions. Standalone MongoDB may require a different deployment topology for complete protected deletion and atomic password-change behavior.
-
-## 19. Admin feedback management
-
-Open **User Feedback**.
-
-The page shows:
-
-- Average rating
-- Total feedback submissions
-- Individual ratings
-- Optional comments
-- User name and email when available
-- Submission date and time
-
-Use the rating filter to show all ratings or a specific 1–5 star rating.
-
-Use **Refresh** or pagination controls to review feedback. A rating filter does not change the overall feedback summary.
-
-## 20. Admin activity, saved designs and system configurations
-
-### 20.1 User Activity
-
-Open **User Activity** to review:
-
-- Session starts
-- Session endings
-- Room image uploads
+- Uploaded images
 - Saved designs
-- Feedback submissions
+- Average session duration
+- User satisfaction feedback
 
-### 20.2 Saved Designs Overview
+### 19.2 Colour Management
 
-Open **Saved Designs Overview** to see a read-only list of saved designs with:
+Administrators can manage the colour catalogue.
 
-- Preview
-- Design name
-- Project name
-- Owner name and email
-- Region count
-- Saved date
+Available management operations include:
 
-### 20.3 System configurations
+- Adding colours.
+- Updating colour details.
+- Managing HEX and RGB values.
+- Managing brand and finish information.
+- Managing colour categories and swatch information.
+- Deactivating colours when required.
 
-Open **System Configurations** to view permitted non-secret application settings and update supported values.
+Existing colours can be edited or removed. If a colour is referenced by existing projects or saved designs, it is deactivated instead of being permanently deleted.
 
-Database credentials, JWT secrets, and media credentials remain in protected environment configuration and are not part of this page.
+### 19.3 Pattern Management
 
-## 21. Troubleshooting common issues
+Administrators can manage the pattern catalogue.
 
-### Login fails
+Available management operations include:
 
-- Confirm that the email address is correct.
-- Confirm that the password is correct.
-- If you cannot log in after checking your credentials, contact the application administrator for assistance.
-- Registration passwords require at least 8 characters with one letter and one number.
+- Adding patterns.
+- Updating pattern information.
+- Managing pattern descriptions and categories.
+- Managing pattern images.
+- Managing pattern dimensions and scaling information.
+- Deactivating patterns when required.
 
-### A protected page redirects to Login
+Existing patterns can be edited or removed. If a pattern is referenced by existing projects or saved designs, it is deactivated instead of being permanently deleted.
 
-The session may be expired or invalid. Log in again.
+### 19.4 User Management
 
-### Room image upload fails
+Administrators can access user-management features to review and manage registered accounts according to their assigned permissions.
 
-Check that:
+### 19.5 Activity and Saved Design Management
 
-- The file is JPG or PNG
-- The file does not exceed the configured size limit
-- The image dimensions meet the minimum requirements
-- The ownership confirmation checkbox is selected
+Administrators can review application activity and saved design information through the available management sections.
 
-### A wall selection cannot be saved
+### 19.6 System Configuration
 
-For existing projects without ownership confirmation, complete the ownership confirmation checkbox. Confirm that at least one wall region is selected where a non-empty selection is required.
+Administrators can view and manage supported application configuration settings.
 
-### A colour or pattern is unavailable
+## 20. Account and Data Security
 
-The selected catalogue item may be inactive or unavailable. Ask an administrator to check the catalogue item.
+WallPalette uses authenticated user accounts and role-based access.
 
-### A saved design cannot be opened
+Important security measures include:
 
-Confirm that you are logged in with the account that owns the project. Refresh the Saved Designs page and try again.
+- JWT-based authentication.
+- Secure HttpOnly authentication cookies.
+- CSRF protection for applicable requests.
+- User and Admin role separation.
+- Access restrictions for private user projects and design media.
 
-### Download or preview does not work
+Users should:
 
-- Confirm that at least one wall region exists.
-- Refresh the page and reopen the preview.
-- Confirm that the browser allows downloads and canvas content.
-- Try again if a media image is still loading.
+- Keep their login credentials private.
+- Log out when using a shared device.
+- Avoid uploading images they do not own or have permission to use.
 
-### Media access returns unauthorized or forbidden
+User deletion is subject to backend safeguards that protect associated projects, sessions, feedback, and configuration history.
 
-- `401` means authentication is missing or the session is invalid.
-- `403` means the authenticated account is not the owner or administrator.
+## 21. Troubleshooting
 
-Log in with the correct account.
+### 21.1 Unable to Register
 
-### Admin page is not accessible
+- Check that all required fields are completed.
+- Verify the email address format.
+- Check whether the email address is already registered.
+- Review the displayed validation message.
 
-Only accounts assigned the `admin` role can open Admin pages.
+### 21.2 Unable to Log In
 
-## 22. Security and responsible usage notes
+- Verify your email address and password.
+- Ensure that your account is registered.
+- Refresh the page and try again.
+- Contact the application administrator if the issue continues.
 
-- Use a strong unique password.
-- Do not share your account or authentication cookie.
-- Always confirm that you own or have permission to use uploaded room images.
-- Avoid including addresses, names, identification, confidential documents, or other sensitive information in room photographs.
-- User and administrator sessions can expire through inactivity.
-- Logout after using a shared or public computer.
-- Administrators should grant roles carefully.
-- Account deletion is restricted to preserve projects, sessions, feedback, and configuration history.
-- Private room and generated-design media are intended for owner or administrator access.
-- WallPalette is a visual planning aid. Final paint appearance may vary due to lighting, wall texture, screen display, and paint product differences.
+### 21.3 Image Upload Failed
+
+- Confirm that the image is in JPG, JPEG, or PNG format.
+- Check the image size and dimensions against the application's configured limits.
+- Check your internet connection.
+- Try uploading another supported image.
+
+### 21.4 Wall Selection Is Not Working
+
+- Make sure the correct selection tool is selected.
+- Check that the image has loaded properly.
+- Make sure the required wall-selection regions are created and saved before proceeding to paint preview or saving a design.
+- Try refreshing the workspace if the issue continues.
+
+### 21.5 Colour or Pattern Is Not Appearing
+
+- Confirm that a wall region is selected.
+- Check that the selected colour or pattern is active and available.
+- Review the opacity setting.
+- Try selecting the colour or pattern again.
+
+### 21.6 Unable to Save a Design
+
+- Confirm that the required wall selections and paint settings are applied.
+- Check for any validation messages.
+- Ensure that you are logged in.
+- Retry the save operation.
+
+### 21.7 Download Is Not Starting
+
+- Check your browser's download settings.
+- Allow downloads for the application if prompted.
+- Check the browser's download history.
+
+## 22. Important Notes
+
+- WallPalette is a visual paint-preview application.
+- Wall selection is performed manually using Brush and Polygon tools.
+- Actual paint results may differ from screen previews.
+- Available colours, patterns, and finishes depend on the application catalogue.
+- Users should upload only images they own or are authorized to use.
+- Some management operations are restricted to Admin accounts.
+
+## 23. Support
+
+For application-related issues, contact the project administrator or development team through the support channel provided by your organization.
+
+---
+
+**WallPalette**
+_Visualize Your Space. Choose Your Shade._

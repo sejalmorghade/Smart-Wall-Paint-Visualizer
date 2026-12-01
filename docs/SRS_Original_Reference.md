@@ -1,4 +1,5 @@
 Technical Documentation
+
 Smart Wall Paint Visualizer
 Detailed guide and project requirements for the Smart Wall Paint Visualizer analysis.
 

@@ -1,178 +1,240 @@
 # WallPalette — Deployment Guide
 
-**Project:** WallPalette — Smart Wall Paint Visualizer  
-**Phase:** 1  
+**Project:** WallPalette — Smart Wall Paint Visualizer
+**Phase:** 1
 **Stack:** MERN (MongoDB, Express.js, React.js with Vite, Node.js)
+**Version:** 1.0.0
 
-Status labels used in this guide:
+## Deployment Status Labels
 
-| Label | Meaning |
-|---|---|
-| Verified | Confirmed from repository source or owner-verified MongoDB inventory |
-| Owner-reported | Reported by the project owner, but not proven active or reproducible from this repository |
-| Pending | Requires operator or server verification |
-| Not available in repository | Infrastructure configuration or secret values are not included in the repository |
+| Label                       | Meaning                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| Verified                    | Confirmed through repository checks or deployment verification                      |
+| Owner-reported              | Reported during project deployment but not independently reverified                 |
+| Pending                     | Requires additional operator or server verification                                 |
+| Not available in repository | Infrastructure configuration or secret values are maintained outside the repository |
 
 ---
 
 ## 1. Deployment Overview
 
-### Architecture
+### 1.1 Application Architecture
 
-| Component | Purpose | Status |
-|---|---|---|
-| React/Vite frontend | Browser UI and static build | Verified |
-| Node.js/Express backend | REST API, authentication, uploads, authorization | Verified |
-| MongoDB/Mongoose | Application database | Verified |
-| MongoDB Atlas | Production database reported by the project owner | Owner-reported |
-| AWS EC2 t3.micro | Reported application host | Owner-reported |
-| Amazon Linux 2023 | Reported operating system | Owner-reported |
-| Nginx | Reported static frontend serving and `/api` proxy | Owner-reported / configuration not available |
-| systemd `wallpalette` | Reported backend process manager | Owner-reported / unit file not available |
-| DuckDNS `wallpalette.duckdns.org` | Reported free dynamic DNS name | Owner-reported |
-| Local `MEDIA_STORAGE_PATH` | Private room/design media storage | Verified requirement |
-| Cloudinary | Optional public catalogue pattern media | Verified as optional; not required for private room/design uploads |
+WallPalette uses a three-part deployment architecture:
 
-### Local development versus production
+1. React/Vite frontend served as static files through Nginx.
+2. Node.js/Express backend providing REST API functionality.
+3. MongoDB Atlas storing application data.
 
-**Local development**
+| Component                         | Purpose                                              | Status                                                                     |
+| --------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| React/Vite frontend               | Browser interface and static production build        | Verified                                                                   |
+| Node.js/Express backend           | REST API, authentication, uploads, and authorization | Verified                                                                   |
+| MongoDB/Mongoose                  | Application database                                 | Verified                                                                   |
+| MongoDB Atlas                     | Production database                                  | Verified                                                                   |
+| AWS EC2 t3.micro                  | Application host                                     | Owner-reported / deployment verified                                       |
+| Amazon Linux 2023                 | Server operating system                              | Owner-reported                                                             |
+| Nginx                             | Static frontend serving and API reverse proxy        | Verified during deployment                                                 |
+| systemd `wallpalette`             | Backend process management                           | Verified during deployment                                                 |
+| DuckDNS `wallpalette.duckdns.org` | Free domain name                                     | Verified DNS resolution                                                    |
+| Local `MEDIA_STORAGE_PATH`        | Room and saved-design media storage                  | Verified configuration requirement; persistence requires host verification |
+| Cloudinary                        | Optional public catalogue pattern media              | Optional; not required for room/design uploads                             |
 
-- Frontend default: `http://localhost:5173`
-- Backend default: `http://localhost:5000`
-- MongoDB default: `mongodb://127.0.0.1:27017/wallpalette`
-- Local fallback media directory: `backend/uploads`
-- Vite proxies `/api` and `/uploads` to the backend in `frontend/vite.config.js`.
+### 1.2 Local Development Configuration
 
-**Production**
+| Component            | Default                                    |
+| -------------------- | ------------------------------------------ |
+| Frontend             | `http://localhost:5173`                    |
+| Backend              | `http://localhost:5000`                    |
+| MongoDB              | `mongodb://127.0.0.1:27017/wallpalette`    |
+| Local media fallback | `backend/uploads`                          |
+| Frontend API base    | `/api` when `VITE_API_BASE_URL` is not set |
+
+Vite proxies `/api` and `/uploads` requests to the backend during local development.
+
+### 1.3 Production Configuration
+
+The production deployment uses:
+
+- AWS EC2 as the application host.
+- Nginx for serving the frontend and forwarding backend requests.
+- Node.js and Express for backend services.
+- MongoDB Atlas for application data.
+- Local media storage for room images and saved designs.
+- DuckDNS for the application domain.
+
+Production environment requirements:
 
 - `NODE_ENV=production`
-- `MONGODB_URI` is mandatory.
-- `JWT_SECRET` is mandatory.
-- `MEDIA_STORAGE_PATH` is mandatory and must be an absolute persistent local path.
-- `FRONTEND_URL` should match the deployed frontend origin.
-- The production frontend is built and served as static files.
-- The backend is expected to run behind Nginx or another reverse proxy.
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `MEDIA_STORAGE_PATH`
+- `FRONTEND_URL`
 
-Production EC2, Nginx, systemd, DNS, and SSL state must be confirmed on the server; source files alone do not prove them.
+The production frontend is built into static files and served by Nginx.
+
+The backend runs behind the configured reverse proxy.
+
+**Important:** The current domain-based deployment is available over HTTP. HTTPS/SSL configuration and Let's Encrypt certificate installation have not been verified as completed. Do not assume HTTPS is active.
 
 ---
 
 ## 2. Production Prerequisites
 
-### AWS EC2 requirements
+### 2.1 AWS EC2 Requirements
 
-| Requirement | Status | Notes |
-|---|---|---|
-| EC2 Linux host | Owner-reported | t3.micro was previously reported |
-| Amazon Linux 2023 | Owner-reported | Package and service commands must be verified on the actual host |
-| SSH access | Pending | Use an approved key and existing administrator access |
-| Security group/network policy | Pending | Only required application ports should be exposed |
-| Persistent media location | Pending | `MEDIA_STORAGE_PATH` must point to persistent storage |
+| Requirement               | Status                    | Notes                                                                 |
+| ------------------------- | ------------------------- | --------------------------------------------------------------------- |
+| EC2 Linux host            | Verified / owner-reported | Application deployed on EC2                                           |
+| Instance type             | Owner-reported            | t3.micro                                                              |
+| Amazon Linux 2023         | Owner-reported            | Reported operating system                                             |
+| SSH access                | Required                  | Use an approved SSH key                                               |
+| Security group            | Required                  | Allow only required network ports                                     |
+| Persistent media location | Required                  | `MEDIA_STORAGE_PATH` must point to an appropriate persistent location |
 
-Do not expose MongoDB or unnecessary ports to the public internet.
+Do not expose MongoDB or unnecessary application ports to the public internet.
 
-### Node.js/npm requirements
+### 2.2 Node.js and npm
 
-The repository does not declare an exact Node.js or npm version. Do not assume a version is installed or compatible until it is verified on the server.
+The repository does not declare an exact Node.js or npm version.
 
-Before deployment, run:
+Before deployment, inspect the installed versions:
 
 ```bash
-# EC2 — inspect the existing runtime
 node --version
 npm --version
 ```
 
-The backend and frontend package manifests provide dependencies but do not contain an engine-version declaration.
+Use a Node.js/npm installation compatible with the package dependencies.
 
-### MongoDB Atlas
+Do not upgrade the production runtime without checking compatibility.
 
-MongoDB Atlas is reported as the production database. The database deployment, cluster topology, network access, and transaction capability were not verified through repository files.
+### 2.3 MongoDB Atlas
 
-### DNS and network
+MongoDB Atlas is used as the production database.
 
-| Item | Status |
-|---|---|
-| DuckDNS subdomain `wallpalette.duckdns.org` | Owner-reported |
-| DuckDNS update mechanism | Not available in repository / pending |
-| Public DNS propagation | Pending |
-| EC2 public IP mapping | Pending |
-| HTTPS/SSL | HTTPS with Let's Encrypt is owner-reported; live certificate and redirect behavior are not independently verified |
+The following must be configured:
+
+- An Atlas cluster.
+- An application database user.
+- A valid MongoDB connection string.
+- Network access allowing the EC2 host to connect.
+- A transaction-capable topology for operations that require database transactions.
+
+### 2.4 Domain and Network
+
+| Item                                        | Status                      |
+| ------------------------------------------- | --------------------------- |
+| DuckDNS subdomain `wallpalette.duckdns.org` | Verified                    |
+| DNS resolution to EC2 public IP             | Verified during deployment  |
+| HTTP application access                     | Verified                    |
+| HTTPS/SSL                                   | Pending                     |
+| HTTP-to-HTTPS redirect                      | Pending                     |
+| DuckDNS update mechanism                    | Not available in repository |
 
 ---
 
 ## 3. MongoDB Atlas Setup
 
-### Database configuration
+### 3.1 Database Configuration
 
-Set a production database connection securely:
+Set the production database connection using:
 
-```text
+```dotenv
 MONGODB_URI=<MongoDB Atlas connection string>
 ```
 
-Do not include the real connection string in source control or documentation.
+Never commit the actual connection string to source control or include it in documentation.
 
-### Network access
+### 3.2 Network Access
 
-**MongoDB Atlas steps**
+MongoDB Atlas configuration steps:
 
-1. Confirm the Atlas cluster and database to be used.
-2. Create a least-privilege database user for the application.
-3. Store the generated password only in the protected EC2 environment.
-4. Configure Atlas network access according to the operator-approved EC2/NAT/VPN policy.
-5. Verify whether the cluster supports the transactions needed by user deletion and password-change flows.
-6. Do not expose database credentials or credentials-bearing URIs in shell history, systemd output, Git files, or logs.
+1. Open the MongoDB Atlas project.
+2. Confirm the production cluster.
+3. Create a database user for the application.
+4. Assign only the permissions required by the application.
+5. Add the EC2 public IP to the Atlas network access list, or configure another approved network-access method.
+6. Store the database credentials in the protected backend environment.
+7. Verify the application can connect to the database.
+8. Confirm that the deployment topology supports required transactions.
 
-MongoDB Atlas transaction support is distinct from the repository's local standalone test database. Standalone MongoDB deletes are intentionally blocked in the application. A transaction-capable deployment is required for the race-safe deletion path.
+Do not expose database credentials in:
 
-### Seed administrator
+- Git repositories.
+- Frontend environment variables.
+- Public documentation.
+- Application logs.
+- Shared terminal screenshots.
 
-The backend seed implementation is in `backend/utils/seed.js`.
+### 3.3 Transaction Support
 
-The seed command is:
+Some protected operations, including safe user deletion and atomic password/session updates, require transaction support.
 
-```powershell
-# Local Windows
-npm --prefix backend run seed
+Use MongoDB Atlas or another transaction-capable MongoDB deployment for these guarantees.
+
+A standalone MongoDB instance does not provide the transaction guarantees required by these operations.
+
+### 3.4 Seed Administrator
+
+The seed implementation is maintained in:
+
+```text
+backend/utils/seed.js
 ```
+
+Run the seed script using:
 
 ```bash
-# EC2 or Git Bash
 npm --prefix backend run seed
 ```
+
+The seed script uses the following environment variables:
+
+| Variable              | Purpose                     |
+| --------------------- | --------------------------- |
+| `SEED_ADMIN_NAME`     | Seed administrator name     |
+| `SEED_ADMIN_EMAIL`    | Seed administrator email    |
+| `SEED_ADMIN_PASSWORD` | Seed administrator password |
+
+Before running the seed script:
+
+1. Configure the three seed variables.
+2. Use an approved administrator email.
+3. Set a strong password.
+4. Confirm the target database connection.
+5. Run the seed script only during an approved setup or maintenance operation.
 
 The seed script:
 
-- Creates an Admin account only if the configured email does not already exist.
-- Uses `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD`.
-- Uses an existing defaults for missing seed variables, including a development fallback password.
-- Seeds starter colours if no colours exist.
-- Seeds starter patterns if no patterns exist.
+- Creates an Admin account if the configured email does not already exist.
+- Does not automatically update an existing Admin account.
+- Seeds starter colours when the colour collection is empty.
+- Seeds starter patterns when the pattern collection is empty.
 
-For production:
+**Security notes:**
 
-- Set all three seed variables to approved values.
-- Do not use or publish the fallback credentials.
-- Store the seed password securely.
-- Prefer running the seed only during a deliberate setup window.
-- The seed script is not a migration and does not update an existing Admin account.
-- Do not run it solely to change an existing password or role.
+- Do not rely on development credentials for production.
+- Do not publish administrator credentials.
+- Do not run the seed script just to change an existing Admin password or role.
+- Store production seed credentials securely.
+- Review the current seed implementation before repeating a production seed operation.
 
 ---
 
 ## 4. EC2 Server Preparation
 
-### Amazon Linux 2023
+### 4.1 Operating System
 
-The owner-reported operating system is Amazon Linux 2023. The repository does not contain a server provisioning script or package manifest.
+The deployed server uses Amazon Linux 2023 according to the deployment environment information.
 
-### Initial inspection
+The repository does not contain a complete server provisioning script.
 
-Run only after approved SSH access:
+### 4.2 Initial Server Inspection
+
+After obtaining approved SSH access, run:
 
 ```bash
-# EC2
 uname -a
 cat /etc/os-release
 node --version
@@ -182,79 +244,88 @@ nginx -v
 systemctl status wallpalette --no-pager
 ```
 
-`systemctl status wallpalette` is valid only if that service actually exists on the server. The unit file is not in this repository.
+The `wallpalette` service check applies to the existing deployed server where that service is configured.
 
-### Package installation
+### 4.3 Package Availability
 
-Package installation is **Pending / server-managed**. The repository does not prove which packages or package-manager version are installed.
-
-Before installation:
-
-1. Confirm the approved Node.js installation method.
-2. Confirm Git is available.
-3. Confirm Nginx is available if Nginx is the production static/reverse proxy.
-4. Do not install an unapproved Node.js major version without compatibility verification.
-
-For package discovery on Amazon Linux 2023:
+To inspect package availability on Amazon Linux 2023:
 
 ```bash
-# EC2 — package discovery only
 sudo dnf list git
 sudo dnf list nginx
 sudo dnf list nodejs
 ```
 
-Do not copy an npm or Node.js installation command into automation until the server owner verifies the approved runtime method.
+Before installing or upgrading packages:
 
-### Project setup
+1. Confirm the approved Node.js version.
+2. Confirm Git availability.
+3. Confirm Nginx availability.
+4. Check application compatibility.
+5. Avoid unapproved production runtime changes.
 
-Use the approved checkout location only; the repository does not declare or verify an EC2 directory path.
+### 4.4 Project Checkout
 
-Example workflow from an already-authenticated deployment account:
+The deployment repository is:
+
+`https://github.com/sejalmorghade/Smart-Wall-Paint-Visualizer`
+
+The production checkout location must be confirmed on the EC2 host.
+
+Example workflow from the existing deployment directory:
 
 ```bash
-# EC2
-cd /approved/application/path
+cd ~/Smart-Wall-Paint-Visualizer
+git status --short
 git pull --ff-only
-npm run install:all
 ```
 
-For a new checkout, use the approved repository URL instead of an invented URL. Do not add a database credential or environment secret to the checkout.
+Do not overwrite or delete environment files during an update.
 
-No deployment script, Dockerfile, or repository-managed systemd/Nginx configuration is available.
+The repository does not contain a Dockerfile or a complete automated EC2 provisioning script.
 
 ---
 
 ## 5. Environment Configuration
 
-### Backend variables
+Backend environment configuration is loaded from:
 
-| Variable | Requirement | Verification |
-|---|---|---|
-| `NODE_ENV` | Set `production` | Verified source behavior |
-| `PORT` | Optional; defaults to `5000` | Verified source default |
-| `MONGODB_URI` | Required | Verified startup requirement |
-| `JWT_SECRET` | Required | Verified startup requirement |
-| `JWT_EXPIRES_IN` | Optional; defaults to `7d` | Verified source default |
-| `FRONTEND_URL` | Recommended in production | Verified CORS/CSRF behavior |
-| `CLOUDINARY_CLOUD_NAME` | Optional | Verified public catalogue configuration |
-| `CLOUDINARY_API_KEY` | Optional | Verified public catalogue configuration |
-| `CLOUDINARY_API_SECRET` | Optional | Verified public catalogue configuration |
-| `MEDIA_STORAGE_PATH` | Required in production | Verified absolute-path startup requirement |
-| `SEED_ADMIN_NAME` | Optional | Verified seed implementation |
-| `SEED_ADMIN_EMAIL` | Required to run the seed script | Seed fails before database access if missing |
-| `SEED_ADMIN_PASSWORD` | Required to run the seed script | Seed fails before database access if missing |
+```text
+backend/.env
+```
 
-Production example structure:
+Use `backend/.env.example` as the configuration reference.
+
+### 5.1 Backend Environment Variables
+
+| Variable                | Requirement                        | Purpose                                              |
+| ----------------------- | ---------------------------------- | ---------------------------------------------------- |
+| `NODE_ENV`              | Required for production deployment | Enables production behavior                          |
+| `PORT`                  | Optional; defaults to `5000`       | Backend HTTP port                                    |
+| `MONGODB_URI`           | Required in production             | MongoDB connection string                            |
+| `JWT_SECRET`            | Required in production             | Signs and verifies JWT authentication cookies        |
+| `JWT_EXPIRES_IN`        | Optional; defaults to `7d`         | JWT expiration duration                              |
+| `FRONTEND_URL`          | Recommended in production          | Allowed frontend origin for CORS and CSRF validation |
+| `CLOUDINARY_CLOUD_NAME` | Optional                           | Cloudinary public catalogue configuration            |
+| `CLOUDINARY_API_KEY`    | Optional                           | Cloudinary API key                                   |
+| `CLOUDINARY_API_SECRET` | Optional                           | Cloudinary API secret                                |
+| `MEDIA_STORAGE_PATH`    | Required in production             | Absolute local media storage path                    |
+| `SEED_ADMIN_NAME`       | Required when running seed         | Administrator name                                   |
+| `SEED_ADMIN_EMAIL`      | Required when running seed         | Administrator email                                  |
+| `SEED_ADMIN_PASSWORD`   | Required when running seed         | Administrator password                               |
+
+### 5.2 Production Environment Example
+
+The following is a template only. Replace placeholders with approved values.
 
 ```dotenv
 NODE_ENV=production
 PORT=5000
 MONGODB_URI=<Atlas URI>
-JWT_SECRET=<strong secret>
+JWT_SECRET=<strong unique secret>
 JWT_EXPIRES_IN=7d
 FRONTEND_URL=<deployed frontend origin>
-MEDIA_STORAGE_PATH=/approved/persistent/absolute/path
+MEDIA_STORAGE_PATH=/var/lib/wallpalette/uploads
 
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
@@ -265,524 +336,766 @@ SEED_ADMIN_EMAIL=
 SEED_ADMIN_PASSWORD=
 ```
 
-Never place real secrets in this guide or source control.
+Never commit real credentials.
 
-### JWT and CSRF
+### 5.3 JWT and CSRF Configuration
 
-- Use a strong, unique `JWT_SECRET`.
-- Keep the production frontend origin in `FRONTEND_URL`.
-- The backend sets the authentication cookie as secure and `SameSite=None` in production.
-- The backend also uses a readable double-submit CSRF cookie and `X-CSRF-Token` header for state-changing requests.
-- Frontend Nginx origin and backend CORS/CSRF configuration must match.
+- Use a strong and unique production `JWT_SECRET`.
+- Configure `FRONTEND_URL` to match the deployed frontend origin.
+- Production authentication cookies use secure and `SameSite=None` behavior.
+- Development authentication cookies use `SameSite=Lax`.
+- The backend issues a readable CSRF cookie.
+- State-changing requests include the `X-CSRF-Token` header.
+- CORS and CSRF origin configuration must match the deployed frontend.
 
-### Media storage
+### 5.4 Media Storage Configuration
 
-Set `MEDIA_STORAGE_PATH` to an absolute path on approved persistent storage.
+`MEDIA_STORAGE_PATH` must be an absolute path.
 
-For example only:
+Example:
 
 ```text
 /var/lib/wallpalette/uploads
 ```
 
-This example is documentation; it is not a verified EC2 path.
+This is an example path, not a claim about the exact deployed EC2 directory.
 
-The backend creates `rooms`, `designs`, and `patterns` subdirectories and performs a write/delete probe before listening.
+The backend initializes the following directories:
 
-### Frontend variables
-
-`frontend/.env.example` contains:
-
-```dotenv
-VITE_API_BASE_URL=http://localhost:5000/api
+```text
+uploads/
+├── rooms/
+├── designs/
+└── patterns/
 ```
 
-For production, set a deployment-approved API base if the frontend is not using the same-origin `/api` approach.
+The backend performs a write/delete check during startup.
 
-Vite variables are included in browser-visible frontend assets. Never store MongoDB credentials, JWT secrets, Cloudinary API secrets, DuckDNS tokens, or private keys in `VITE_*` variables.
+### 5.5 Frontend Environment Variable
+
+The frontend configuration template is:
+
+```text
+frontend/.env.example
+```
+
+The supported variable is:
+
+| Variable            | Purpose               |
+| ------------------- | --------------------- |
+| `VITE_API_BASE_URL` | Frontend API base URL |
+
+The frontend code defaults to `/api` if the variable is not configured.
+
+Never place secrets in `VITE_*` variables because they become available in browser-side assets.
 
 ---
 
 ## 6. Application Installation and Build
 
-### Install dependencies
+### 6.1 Install Dependencies
 
-From the repository root:
+From the project root:
 
 ```bash
-# EC2 or local
 npm run install:all
 ```
 
-This executes:
+This installs backend and frontend dependencies.
 
-```text
-npm --prefix backend install
-npm --prefix frontend install
-```
+### 6.2 Build the Frontend
 
-### Build the frontend
+Run:
 
 ```bash
-# EC2 or local
 npm run build:frontend
 ```
 
-This runs `npm --prefix frontend run build`, producing the Vite production files in `frontend/dist`.
+This creates the production frontend build in:
 
-Do not deploy or configure the static directory until the build succeeds and Nginx is reviewed.
+```text
+frontend/dist/
+```
 
-### Start the backend
+The generated files are served by Nginx.
 
-Direct repository-verified start command:
+### 6.3 Start the Backend
+
+The backend start command is:
 
 ```bash
-# EC2 or local
 npm --prefix backend start
 ```
 
-The package script executes `node server.js`.
+This executes the backend start script.
 
-Production process management through `systemd` is server-managed and not version-controlled by this repository.
+Before the application begins listening, the backend initializes media storage, connects to MongoDB, and ensures default system configurations exist.
 
-The server does not start listening until:
+### 6.4 Production Process Management
 
-- Media storage initialization succeeds.
-- MongoDB connects.
-- Default system configurations are ensured.
+The deployed backend uses the `wallpalette` systemd service.
+
+The systemd unit file is maintained on the server and is not included in the repository.
+
+The service must be configured to:
+
+- Use the correct application working directory.
+- Load the production backend environment.
+- Run under the approved service account.
+- Restart according to the operator-approved policy.
+- Start after required dependencies are available.
 
 ---
 
 ## 7. Backend Service Management
 
-### systemd service
+### 7.1 Inspect the Existing Service
 
-| Item | Status |
-|---|---|
-| Service name `wallpalette` | Owner-reported |
-| Unit file location/content | Not available in repository |
-| Working directory | Pending server verification |
-| Environment file | Pending server verification |
-| User/group | Pending server verification |
-| Restart policy | Pending server verification |
-| Auto-start configuration | Pending server verification |
-
-Do not create or claim that a unit file exists in this repository.
-
-The operator may inspect the service safely:
+On the deployed EC2 host:
 
 ```bash
-# EC2 — inspection only
 sudo systemctl status wallpalette --no-pager
 sudo systemctl is-enabled wallpalette
+```
+
+### 7.2 View Backend Logs
+
+```bash
 journalctl -u wallpalette --no-pager -n 100
 ```
 
-Restart is an operational action and should occur only after:
+### 7.3 Restart the Backend
 
-1. Configuration review.
-2. Successful dependency installation.
-3. Successful frontend build.
-4. Successful backend startup validation.
-5. Explicit operator approval.
+Only after reviewing the deployment and obtaining approval:
 
-No repository script safely replaces server-specific systemd configuration.
+```bash
+sudo systemctl restart wallpalette
+sudo systemctl status wallpalette --no-pager
+```
+
+### 7.4 Important Notes
+
+- Do not assume the systemd unit file is part of the Git repository.
+- Do not overwrite production environment configuration.
+- Review application logs after restarting.
+- Confirm MongoDB readiness before declaring the backend healthy.
 
 ---
 
 ## 8. Nginx Configuration
 
-### Verified application behavior
+### 8.1 Nginx Responsibilities
 
-The repository expects Nginx or another reverse proxy to:
+Nginx is used in the deployment to:
 
-- Serve the contents of `frontend/dist`.
+- Serve the React/Vite production build.
 - Forward `/api` requests to the backend.
-- Proxy `/uploads` requests to the backend so private media authorization remains enforced.
+- Forward `/uploads` requests to the backend.
+- Provide the public web entry point.
 
-The exact Nginx configuration is **not available in the repository**.
+The `/uploads` proxy is important because private room and saved-design media must pass through backend authorization.
 
-Do not assume any of the following are active:
+### 8.2 Frontend Build Location
 
-- HTTPS
-- Static cache rules
-- API proxy path
-- Upload proxy path
-- Security headers beyond application/host configuration
-- Client upload limits
-- DNS or certificate configuration
+The frontend production build is generated at:
 
-### Safe server inspection
+```text
+frontend/dist/
+```
+
+The deployed Nginx static root is configured on the server.
+
+### 8.3 Inspect Nginx
+
+Run:
 
 ```bash
-# EC2 — inspection/syntax verification
 sudo nginx -T
 sudo nginx -t
 sudo systemctl status nginx --no-pager
 ```
 
-Do not modify an active Nginx configuration unless the deployment operator provides a separate approved change procedure.
+The exact Nginx configuration is server-managed and is not included in the repository.
+
+Do not modify active production Nginx configuration without an approved procedure.
+
+### 8.4 Reload Nginx
+
+If a configuration change is approved, validate it first:
+
+```bash
+sudo nginx -t
+```
+
+Then reload:
+
+```bash
+sudo systemctl reload nginx
+```
 
 ---
 
-## 9. Domain and DNS
+## 9. Domain and DNS Configuration
 
-### DuckDNS
+### 9.1 Deployed Domain
 
-The owner-reported domain is:
+The application uses the free DuckDNS subdomain:
 
 ```text
 wallpalette.duckdns.org
 ```
 
-The DuckDNS token, updater script, cron/systemd configuration, and update schedule are not in the repository. They must not be recreated or claimed from source code.
+The domain is configured to point to the EC2 public IP.
 
-### Verification steps
+### 9.2 DNS Verification
 
-From an EC2 or administrator workstation:
+Run:
 
 ```bash
-# DNS/local network verification
 nslookup wallpalette.duckdns.org
+```
+
+The resolved IP should match the current EC2 public IP.
+
+The public IP may change if the EC2 instance is stopped and restarted without an Elastic IP or another stable-IP arrangement.
+
+### 9.3 HTTP Verification
+
+Check domain reachability:
+
+```bash
 curl -I http://wallpalette.duckdns.org
 ```
 
-DNS propagation, public-IP mapping, and HTTP reachability must be verified separately.
+The application should return a successful HTTP response when the DNS record, Nginx service, and frontend deployment are functioning correctly.
 
-The private DuckDNS token must never be documented or committed.
+### 9.4 DuckDNS Update Mechanism
+
+The DuckDNS token and any updater script, scheduled task, or cron configuration are not stored in the repository.
+
+Keep the DuckDNS token private.
+
+If the EC2 public IP changes, verify and update the DNS record through the approved DuckDNS process.
 
 ---
 
-## 10. HTTPS and SSL
+## 10. HTTPS and SSL Status
 
-### Current reported state
+The current domain-based deployment has been verified over HTTP.
 
-The project owner reports that the application uses HTTPS with Let's Encrypt at `https://wallpalette.duckdns.org`. This review could not independently verify the live DNS, certificate, or redirect behavior because the available public fetch was blocked. Nginx and certificate configuration are not included in the repository.
+The application is accessible using:
 
-| Item | Status |
-|---|---|
-| HTTPS/Let's Encrypt | Owner-reported; not independently verified |
-| Nginx and certificate configuration | Not available in repository |
-| Browser certificate and hostname | Not independently verified |
-| HTTP-to-HTTPS redirect | Not independently verified |
+```text
+http://wallpalette.duckdns.org
+```
 
-### Verification checks
+HTTPS/SSL installation and Let's Encrypt certificate configuration have not been verified as completed.
 
-1. Confirm the public DNS record resolves to the expected EC2 address.
-2. Inspect the active Nginx and certificate configuration on the host without exposing private-key material.
-3. Check the HTTPS certificate, hostname, and validity in a browser or with an approved TLS inspection tool.
-4. Confirm HTTP requests redirect to the HTTPS origin.
+| Item                          | Status                     |
+| ----------------------------- | -------------------------- |
+| Domain-based HTTP access      | Verified                   |
+| DuckDNS resolution            | Verified during deployment |
+| HTTPS certificate             | Pending                    |
+| Let's Encrypt installation    | Pending                    |
+| HTTP-to-HTTPS redirect        | Pending                    |
+| Automatic certificate renewal | Pending                    |
 
-No certificate-management or renewal configuration is available in this repository; verify it directly with the server operator.
+Do not describe the application as HTTPS-secured until the following checks are completed:
+
+1. Install and configure an approved SSL certificate.
+2. Confirm that the certificate is valid for `wallpalette.duckdns.org`.
+3. Verify that the certificate has not expired.
+4. Confirm HTTPS access in a browser.
+5. Configure and verify HTTP-to-HTTPS redirection.
+6. Confirm the certificate renewal procedure.
+
+Until then, use the HTTP deployment URL and avoid entering sensitive credentials on an untrusted network.
 
 ---
 
 ## 11. Persistent Media Storage
 
-### Storage configuration
+### 11.1 Storage Requirements
 
-Production room and generated-design media require a writable absolute `MEDIA_STORAGE_PATH`.
+Room images and generated saved-design images use local storage.
 
-At startup:
-
-- Missing directories are created.
-- A temporary write probe is created and deleted.
-- Startup fails clearly if the path is invalid or unwritable.
-- The application does not silently fall back to temporary storage in production.
-
-The code can verify directory access, but it cannot prove persistent physical storage.
-
-### Directory permissions
-
-The operator must verify:
-
-```bash
-# EC2 — server-specific path after approved configuration
-namei -l /approved/persistent/absolute/path
-sudo -u <approved-service-user> test -w /approved/persistent/absolute/path
-```
-
-Replace `<approved-service-user>` and the path with server-verified values. Do not assume the Node process user or path.
-
-### Media privacy
+Production requires an absolute `MEDIA_STORAGE_PATH`.
 
 The backend:
 
-- Requires authentication for `/uploads/rooms` and `/uploads/designs`.
-- Matches room URLs to `originalImagePublicId`.
-- Matches saved-design URLs to `savedDesigns[].finalImagePublicId`.
-- Allows access only for the project owner or an Admin.
-- Sets `Cache-Control: private, no-store`.
+- Creates the required media directories.
+- Performs a write/delete probe during startup.
+- Stores uploaded room and design images locally.
+- Uses generated filenames for uploaded media.
 
-The `/uploads/patterns` route is public catalogue content.
+### 11.2 Directory Permissions
 
-No Cloudinary migration is required for the currently inventoried database if no Cloudinary room/design references exist. If future imports introduce Cloudinary private-media URLs, backend proxying/migration must be reviewed.
+The backend service account must have permission to write to the configured media directory.
 
-### Persistence and backups
+The operator can inspect the path using:
 
-| Check | Status |
-|---|---|
-| Directory exists | Pending server verification |
-| Directory writable by service | Pending server verification |
-| Directory survives host restart | Pending server verification |
-| Directory survives instance replacement | Pending server verification |
-| Media backup exists | Not verified |
-| Media restore procedure exists | Not verified |
+```bash
+namei -l /approved/persistent/media/path
+```
 
-Do not claim a backup exists without separate operator evidence.
+The actual path and service user must be confirmed on the server.
+
+### 11.3 Private Media Authorization
+
+The following routes serve private media:
+
+```text
+/uploads/rooms/:filename
+/uploads/designs/:filename
+```
+
+These routes require authentication.
+
+Access is allowed to:
+
+- The owner of the project.
+- An authorized Admin.
+
+Unauthenticated users receive an authentication error. Authenticated users without ownership/Admin permission receive an authorization error.
+
+Private media responses use:
+
+```text
+Cache-Control: private, no-store
+```
+
+### 11.4 Public Pattern Media
+
+Pattern catalogue images are served through:
+
+```text
+/uploads/patterns/:filename
+```
+
+Pattern media is public catalogue content.
+
+### 11.5 Cloudinary
+
+Cloudinary is optional and intended for public catalogue pattern media.
+
+New room images and saved-design images use local storage.
+
+Cloudinary is not required for the current production media configuration.
+
+### 11.6 Persistence Verification
+
+The following checks require server-level verification:
+
+| Check                                  | Status       |
+| -------------------------------------- | ------------ |
+| Media directory exists                 | Pending      |
+| Backend service can write to directory | Pending      |
+| Media survives backend restart         | Pending      |
+| Media survives EC2 restart             | Pending      |
+| Media backup exists                    | Not verified |
+| Media restore procedure exists         | Not verified |
+
+A successful application upload does not, by itself, prove that media storage is backed up or survives instance replacement.
 
 ---
 
 ## 12. Deployment Verification
 
-### Already performed or reported
+### 12.1 Latest Recorded Automated Test Results
 
-| Check | Status |
-|---|---|
-| Frontend automated tests previously reported 8/8 | Previously reported; rerun before final submission |
-| Backend automated tests previously reported 46/46 | Previously reported; rerun before final submission |
-| Production frontend build previously reported | Previously reported; rerun before final submission |
-| Database readiness in isolated local test environment | Previously reported |
-| Manual browser workflow results | Reported in project testing documentation; pending final rerun |
-| MongoDB Atlas 7-project inventory found no Cloudinary room/design references | Verified during the owner's Atlas inventory |
+The latest recorded test results are:
 
-These records are not a substitute for final deployment verification.
+| Verification              | Result       |
+| ------------------------- | ------------ |
+| Backend tests             | 51/51 passed |
+| Frontend tests            | 8/8 passed   |
+| Frontend production build | Successful   |
+| `git diff --check`        | Clean        |
 
-### Frontend URL
+Refer to `docs/TESTING_VERIFICATION_REPORT.md` for the testing scope and verification details.
+
+These are the latest recorded results, not a claim that the tests were rerun during every deployment.
+
+### 12.2 Production Deployment Checks
+
+The following deployment checks have been recorded:
+
+| Check                                                      | Result                                 |
+| ---------------------------------------------------------- | -------------------------------------- |
+| EC2 application deployment                                 | Verified                               |
+| Nginx frontend serving                                     | Verified                               |
+| Frontend build deployed                                    | Verified                               |
+| Local and deployed frontend `index.html` SHA256 comparison | Matched during deployment verification |
+| Backend health endpoint                                    | Successful                             |
+| Backend database readiness endpoint                        | Successful                             |
+| MongoDB Atlas connection                                   | Verified                               |
+| Production media provider                                  | Local                                  |
+| Production login page access                               | Verified                               |
+| Production registration page access                        | Verified                               |
+| Domain-based HTTP access                                   | Verified                               |
+
+### 12.3 Backend Health Endpoints
+
+The backend provides two health endpoints.
+
+**Liveness:**
 
 ```bash
-# EC2 or administrator workstation
-curl -I https://wallpalette.duckdns.org/
-
-# Separately verify that HTTP redirects to HTTPS
-curl -I http://wallpalette.duckdns.org/
+curl -i http://localhost:5000/api/health
 ```
 
-These commands are verification examples only; they were not run as part of this repository task.
+This checks whether the backend process is responding.
 
-### Backend liveness
+**Database readiness:**
 
 ```bash
-curl -sS http://localhost:5000/api/health
-curl -sS http://localhost:5000/api/health/ready
+curl -i http://localhost:5000/api/health/ready
 ```
 
-If the API is behind Nginx:
+This checks whether the backend can communicate with MongoDB.
+
+When the application is available through Nginx, the endpoints can also be checked through the deployed domain:
 
 ```bash
-curl -sS https://wallpalette.duckdns.org/api/health
-curl -sS https://wallpalette.duckdns.org/api/health/ready
+curl -i http://wallpalette.duckdns.org/api/health
+curl -i http://wallpalette.duckdns.org/api/health/ready
 ```
 
-The HTTPS origin is owner-reported; confirm the live certificate and proxy behavior before relying on these checks.
+### 12.4 Authentication Verification
 
-`/api/health` proves process liveness. `/api/health/ready` requires MongoDB connectivity and a database ping.
+The following should be checked during a production verification pass:
 
-### Authentication and roles
+1. Open the application.
+2. Register a normal user if registration is enabled.
+3. Log in using valid credentials.
+4. Confirm that the User Dashboard loads.
+5. Confirm that normal users cannot access Admin APIs.
+6. Log in with an approved Admin account.
+7. Confirm that the Admin Dashboard loads.
+8. Verify logout invalidates the previous authentication session.
 
-Pending browser/API verification:
+Production login and registration pages have been accessed successfully. A complete live end-to-end workflow should be tested separately before final handover.
 
-1. Register or log in as a normal user.
-2. Confirm normal-user dashboard access.
-3. Confirm normal users cannot access `/api/admin/*`.
-4. Log in as an approved Admin.
-5. Confirm Admin dashboard and admin routes.
-6. Test logout invalidates the old authentication cookie.
+### 12.5 Image and Design Verification
 
-Do not use destructive account deletion during a final verification pass.
+The following workflow should be checked using a non-destructive test project:
 
-### Image and saved-design checks
+1. Upload a supported JPG or PNG image.
+2. Confirm ownership declaration.
+3. Confirm the project is created.
+4. Select wall regions using Brush or Polygon.
+5. Apply a colour or pattern.
+6. Review the preview.
+7. Save a design.
+8. Reopen the saved design.
+9. Download the design image.
 
-Pending browser/API verification:
+### 12.6 Private Media Verification
 
-1. Upload a small valid JPG/PNG with ownership confirmation.
-2. Confirm the project stores a local media public ID.
-3. Confirm owner access to the room/design media.
-4. Confirm another user receives 403.
-5. Confirm an Admin receives access.
-6. Save a design and reopen it.
-7. Download a design.
+Test access with:
 
-### Media persistence check
+- The project owner.
+- A different normal user.
+- An Admin.
+- An unauthenticated browser/session.
 
-Use a non-destructive test project if the environment permits.
+Expected behavior:
 
-1. Record the configured `MEDIA_STORAGE_PATH`.
-2. Upload and save a design.
-3. Confirm files exist below the configured root.
+| User                    | Expected Access |
+| ----------------------- | --------------- |
+| Project owner           | Allowed         |
+| Different normal user   | Denied          |
+| Admin                   | Allowed         |
+| Unauthenticated visitor | Denied          |
+
+### 12.7 Media Persistence Verification
+
+After confirming the configured media directory:
+
+1. Upload a test room image.
+2. Save a design.
+3. Confirm the media files exist under the configured storage root.
 4. Restart the backend using the approved service procedure.
-5. Confirm the project and media remain available.
-6. Remove test media only through an approved cleanup process.
+5. Confirm the project and media remain accessible.
+6. Test EC2 restart persistence separately if required.
 
-No migration or production database cleanup was performed for this guide.
+Do not remove production media during testing without an approved cleanup procedure.
 
 ---
 
 ## 13. Updating an Existing Deployment
 
-### Safe update workflow
+### 13.1 Pre-Deployment Checks
 
-Do this only after code review and on an approved maintenance window:
+Before updating production:
+
+- Review the latest Git changes.
+- Confirm the current deployed commit.
+- Confirm environment configuration is available.
+- Confirm MongoDB connectivity.
+- Confirm media storage availability.
+- Review any database or schema changes.
+- Plan an approved maintenance window if necessary.
+
+### 13.2 Update the Repository
+
+From the existing application directory:
 
 ```bash
-# EC2
-cd /approved/application/path
+cd ~/Smart-Wall-Paint-Visualizer
 git status --short
 git pull --ff-only
+```
+
+Do not overwrite local production environment files.
+
+### 13.3 Install Dependencies
+
+```bash
 npm run install:all
-npm run build:frontend
+```
+
+### 13.4 Run Tests
+
+```bash
 npm run test:backend
 npm run test:frontend
+```
+
+### 13.5 Build the Frontend
+
+```bash
+npm run build:frontend
+```
+
+### 13.6 Validate Git Changes
+
+```bash
 git diff --check
 ```
 
-The test and build commands are repository-verified scripts, but they must be run before deployment and can report new failures.
-
-Do not continue with service changes if:
+Do not proceed with deployment if:
 
 - Dependency installation fails.
 - Tests fail.
 - Frontend build fails.
-- Configuration files are missing.
-- `MEDIA_STORAGE_PATH` is not writable.
 - MongoDB readiness fails.
+- Media storage initialization fails.
+- Required production environment variables are missing.
 
-### Restart
+### 13.7 Deploy and Restart
 
-Restart only after successful build and service review:
+After successful checks, update the deployed frontend static files and restart the backend only when the backend code or configuration requires it.
+
+The exact Nginx static root and service configuration must be confirmed on the server.
+
+For the existing backend service:
 
 ```bash
-# EC2 — use only if the existing wallpalette service is confirmed
 sudo systemctl restart wallpalette
 sudo systemctl status wallpalette --no-pager
-journalctl -u wallpalette --no-pager -n 100
 ```
 
-Reload Nginx only if Nginx configuration was changed and passed syntax validation:
+This command applies only when the existing service has been confirmed and the restart is approved.
 
-```bash
-# EC2 — server-managed action
-sudo nginx -t
-sudo systemctl reload nginx
-```
+### 13.8 Verify After Deployment
 
-These are operational actions, not repository-executed commands.
+After deployment:
+
+1. Check backend service status.
+2. Check application logs.
+3. Check `/api/health`.
+4. Check `/api/health/ready`.
+5. Open the deployed frontend.
+6. Verify login and registration.
+7. Verify the affected application workflow.
+8. Confirm media access remains functional.
 
 ---
 
 ## 14. Rollback and Recovery
 
-### Code rollback
+### 14.1 Code Rollback
 
-Before changes, record the deployed commit or tag. Rollback must use approved Git history:
+Before deployment, record the currently deployed commit.
+
+Inspect Git history:
 
 ```bash
-# EC2 — after confirming the target commit
-git --no-pager status --short
 git --no-pager log -5 --oneline
+```
+
+A rollback target must be a verified commit from the repository.
+
+Example workflow:
+
+```bash
+git status --short
 git checkout --detach <verified-target-commit>
 npm run install:all
 npm run build:frontend
 ```
 
-Do not use a destructive hard-reset or force-reset procedure without explicit approval.
+Do not use destructive hard resets or force resets without explicit approval.
 
-After restoring code:
+After code rollback:
 
 1. Review environment configuration.
 2. Confirm MongoDB compatibility.
-3. Confirm media paths and assets.
-4. Start/restart the backend using the approved service procedure.
-5. Verify health endpoints and a small read-only browser flow.
+3. Confirm media paths.
+4. Rebuild the frontend.
+5. Restart the backend if required.
+6. Verify health endpoints.
+7. Test a basic application workflow.
 
-### Database recovery
+### 14.2 Database Recovery
 
-Atlas backup and restore procedures are not verified in this repository.
+MongoDB Atlas backup and restore procedures must be configured and verified separately.
 
 Do not:
 
-- Drop a database.
+- Drop the production database.
 - Delete collections.
-- Run a destructive reset.
-- Import unapproved seed data.
-- Update production media records manually.
+- Reset production data.
+- Run unapproved seed operations.
+- Manually alter production media records.
 
-Use only an operator-approved Atlas backup/restore process and preserve the current database connection and media data.
+Use an approved Atlas backup and restore procedure.
 
-### Media recovery
+### 14.3 Media Recovery
 
-Media recovery depends on a verified persistent mount or external provider backup.
+Media recovery depends on the configured persistent storage and any separately maintained backup.
 
-The repository cannot confirm:
+The repository does not prove:
 
-- EC2 disk persistence
-- Snapshot existence
-- Media backup schedule
-- Restore procedure
+- That an EC2 snapshot exists.
+- That media backups are scheduled.
+- That media can be restored.
+- That media survives instance replacement.
 
-Preserve existing files until the approved backup and restore method is verified.
+Verify these procedures before treating production media as recoverable.
 
 ---
 
 ## 15. Security Checklist
 
-| Area | Check |
-|---|---|
-| Environment secrets | JWT, MongoDB, Cloudinary, seed credentials, and DuckDNS token are stored outside source control |
-| MongoDB network access | Atlas network access and database users follow least-privilege/operator policy |
-| Firewall/security group | SSH and required web ports are limited; database ports are not public |
-| JWT | Strong unique production secret and secure cookie behavior |
-| CSRF | Frontend CSRF cookie/header and production origin are aligned |
-| HTTPS | Verify the owner-reported HTTPS certificate and HTTP-to-HTTPS redirect on the live host |
-| Private media | Room/design routes remain authenticated and owner/Admin-gated |
-| Persistent storage | `MEDIA_STORAGE_PATH` is absolute and writable by the backend service |
-| Password updates | Transaction-capable MongoDB used for atomic password/session invalidation |
-| User deletion | Reference checks and transaction-safe topology verified |
-| Logs | Logs do not expose credentials or private media URLs |
-| Monitoring | Systemd, Nginx, application, and MongoDB health methods verified by operator |
+| Area                   | Requirement                                                                |
+| ---------------------- | -------------------------------------------------------------------------- |
+| Environment secrets    | Keep MongoDB, JWT, Cloudinary, and seed credentials outside source control |
+| MongoDB network access | Restrict access using approved Atlas network rules                         |
+| Database user          | Use least-privilege permissions                                            |
+| EC2 security group     | Expose only required ports                                                 |
+| JWT                    | Use a strong unique production secret                                      |
+| Authentication cookie  | Verify production secure-cookie configuration                              |
+| CSRF                   | Keep frontend origin and CSRF configuration aligned                        |
+| HTTPS                  | Configure and verify SSL before claiming secure HTTPS deployment           |
+| Private media          | Keep room/design media owner/Admin protected                               |
+| Persistent storage     | Use an absolute writable media path                                        |
+| Transactions           | Use a transaction-capable MongoDB topology where required                  |
+| Logs                   | Do not expose credentials or sensitive data                                |
+| Backups                | Verify database and media backup procedures                                |
+| Git                    | Never commit `.env`, private keys, or tokens                               |
 
 ---
 
 ## 16. Known Deployment Limitations and Pending Verification
 
-| Limitation | Status |
-|---|---|
-| Exact Node.js/npm versions on EC2 | Not available in repository |
-| EC2 systemd unit content | Not available in repository |
-| Nginx server configuration | Not available in repository |
-| HTTPS/Let's Encrypt certificate and redirect state | Owner-reported; not independently verified in this review |
-| DuckDNS update token/configuration | Not available in repository |
-| Persistent media mount/restart behavior | Pending server verification |
-| Atlas backup/restore procedure | Not verified |
-| Atlas cluster transaction support | Pending production topology verification |
-| EC2 t3.micro live resource adequacy | Owner-reported; no benchmark |
-| Nginx upload/proxy limits | Pending server verification |
-| Cloudinary private media migration | No migration required for the currently inventoried database; future references require review |
-| Standalone MongoDB deletion/password transaction behavior | Standalone-only limitation, not an Atlas-specific limitation after transaction support is confirmed |
+| Item                              | Status                                     |
+| --------------------------------- | ------------------------------------------ |
+| Exact Node.js/npm versions on EC2 | Not documented in repository               |
+| EC2 instance type                 | t3.micro reported                          |
+| Amazon Linux 2023                 | Owner-reported                             |
+| systemd unit file                 | Not available in repository                |
+| Nginx configuration               | Not available in repository                |
+| DuckDNS update mechanism          | Not available in repository                |
+| HTTP domain access                | Verified                                   |
+| HTTPS certificate                 | Pending                                    |
+| HTTP-to-HTTPS redirect            | Pending                                    |
+| Persistent media restart behavior | Pending                                    |
+| EC2 instance replacement recovery | Not verified                               |
+| Atlas backup/restore procedure    | Not verified                               |
+| Atlas transaction capability      | Verify against production cluster topology |
+| Media backup procedure            | Not verified                               |
+| Complete live end-to-end workflow | Requires final verification                |
+| Performance benchmark             | Not available                              |
+| Complete browser viewport matrix  | Not available                              |
 
-The project owner reports HTTPS/Let's Encrypt, but the live certificate, redirect, and Nginx behavior could not be independently verified in this review.
+### Operational Limitations
+
+- The current production media provider is local storage.
+- Cloudinary is optional for public catalogue pattern media.
+- New room/design uploads do not require Cloudinary.
+- Local media storage is not replicated automatically by the application.
+- Nginx and systemd configuration are maintained outside the repository.
+- HTTPS/SSL must be configured and verified separately.
+- Database and media backup procedures require separate operational setup.
+- A t3.micro instance may have resource limitations under higher traffic; no formal load benchmark is available.
 
 ---
 
 ## 17. Deployment Handover Checklist
 
-- [ ] Confirm EC2 host, OS, Node.js/npm, Git, Nginx, and systemd service.
-- [ ] Confirm MongoDB Atlas cluster, database user, and network access.
-- [ ] Confirm MongoDB topology supports transactions if user deletion and password/session atomicity are required.
-- [ ] Set production environment variables outside source control.
-- [ ] Set an absolute persistent `MEDIA_STORAGE_PATH`.
-- [ ] Verify media directory permissions and restart persistence.
-- [ ] Verify Cloudinary values only if public catalogue media requires Cloudinary.
-- [ ] Confirm Vite API origin/base configuration.
-- [ ] Build the frontend only after dependency/test review.
-- [ ] Confirm Nginx static root and `/api` and `/uploads` proxy behavior.
-- [ ] Inspect systemd service status and logs.
-- [ ] Verify `/api/health` and `/api/health/ready`.
-- [ ] Verify normal and Admin login behavior.
-- [ ] Verify private room/design media for owner, non-owner, and Admin.
-- [ ] Verify upload, save, reopen, and download workflows.
-- [ ] Verify DNS state and public IP mapping.
-- [ ] Verify the HTTPS certificate, HTTP-to-HTTPS redirect, and certificate renewal process on the live host.
-- [ ] Confirm Atlas backup/restore and media recovery procedures.
-- [ ] Record the deployed Git commit and approved rollback target.
-- [ ] Do not perform destructive database or media cleanup.
+### Infrastructure
+
+- [ ] Confirm EC2 instance and operating system.
+- [ ] Confirm Node.js, npm, Git, and Nginx versions.
+- [ ] Confirm the `wallpalette` systemd service.
+- [ ] Confirm security group and firewall rules.
+- [ ] Confirm the deployed Git commit.
+
+### Database
+
+- [ ] Confirm MongoDB Atlas cluster.
+- [ ] Confirm application database user and permissions.
+- [ ] Confirm Atlas network access.
+- [ ] Verify database readiness.
+- [ ] Confirm transaction support.
+- [ ] Verify backup and recovery procedures.
+
+### Application
+
+- [ ] Confirm production environment variables.
+- [ ] Confirm JWT secret configuration.
+- [ ] Confirm frontend origin and CSRF configuration.
+- [ ] Install dependencies.
+- [ ] Run backend tests.
+- [ ] Run frontend tests.
+- [ ] Build frontend.
+- [ ] Validate Git changes.
+
+### Media
+
+- [ ] Confirm absolute `MEDIA_STORAGE_PATH`.
+- [ ] Confirm directory permissions.
+- [ ] Confirm room/design upload functionality.
+- [ ] Verify owner/Admin authorization.
+- [ ] Verify media persistence after backend restart.
+- [ ] Verify media backup and recovery procedure.
+
+### Domain and Network
+
+- [ ] Confirm DuckDNS resolves to the expected EC2 IP.
+- [ ] Confirm HTTP domain access.
+- [ ] Configure HTTPS/SSL if required.
+- [ ] Verify certificate validity.
+- [ ] Verify HTTP-to-HTTPS redirection if HTTPS is enabled.
+- [ ] Verify renewal procedure.
+
+### Final Application Verification
+
+- [ ] Verify User login and registration.
+- [ ] Verify Admin login.
+- [ ] Verify role-based authorization.
+- [ ] Verify room image upload.
+- [ ] Verify Brush and Polygon selection.
+- [ ] Verify colour and pattern application.
+- [ ] Verify before/after preview.
+- [ ] Verify saved designs.
+- [ ] Verify image download.
+- [ ] Verify Admin management pages.
+- [ ] Record the final deployment status.
+
+---
+
+**WallPalette**
+_Visualize Your Space. Choose Your Shade._
