@@ -235,8 +235,8 @@ Backend configuration is loaded by `backend/config/env.js` from `backend/.env`.
 | `CLOUDINARY_API_SECRET` | Optional | Public catalogue Cloudinary API secret |
 | `MEDIA_STORAGE_PATH` | Required in every production environment | Absolute persistent path for room/design and local media storage |
 | `SEED_ADMIN_NAME` | Optional | Seed administrator name |
-| `SEED_ADMIN_EMAIL` | Optional | Seed administrator email |
-| `SEED_ADMIN_PASSWORD` | Optional | Seed administrator password |
+| `SEED_ADMIN_EMAIL` | Required to run the seed script | Seed administrator email; no default is provided |
+| `SEED_ADMIN_PASSWORD` | Required to run the seed script | Seed administrator password; no default is provided |
 
 Cloudinary is considered configured only when all three Cloudinary variables are present. Cloudinary is used for public catalogue pattern media. New room and saved-design media use local storage.
 

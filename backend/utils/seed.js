@@ -6,6 +6,7 @@ import { Pattern } from '../models/Pattern.js';
 import { ensureDefaultConfigs } from '../services/configService.js';
 import { uploadImageBuffer } from '../services/mediaService.js';
 import { hexToRgb } from '../validators/requestValidators.js';
+import { pathToFileURL } from 'node:url';
 
 const STARTER_COLORS = [
   { name: 'Ocean Breeze Blue', hexCode: '#6FA3B8', brand: 'WallPalette Studio', finishes: ['matte', 'eggshell', 'satin'], categories: ['Blue', 'Cool'] },
@@ -90,13 +91,17 @@ async function createTilePngBuffer(bgRgb, accentRgb, mode = 'stripes') {
   ]);
 }
 
-async function seed() {
+export async function seed(environment = process.env) {
+  const adminEmail = environment.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = environment.SEED_ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword?.trim()) {
+    throw new Error('SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD are required to run the seed script.');
+  }
+
+  const adminName = environment.SEED_ADMIN_NAME || 'WallPalette Admin';
+
   await connectDB();
   await ensureDefaultConfigs();
-
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@wallpalette.local').toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@12345';
-  const adminName = process.env.SEED_ADMIN_NAME || 'WallPalette Admin';
 
   const existingAdmin = await User.findOne({ email: adminEmail });
   if (!existingAdmin) {
@@ -179,7 +184,9 @@ async function seed() {
   process.exit(0);
 }
 
-seed().catch((err) => {
-  console.error('[seed] Failed:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seed().catch((err) => {
+    console.error('[seed] Failed:', err);
+    process.exit(1);
+  });
+}

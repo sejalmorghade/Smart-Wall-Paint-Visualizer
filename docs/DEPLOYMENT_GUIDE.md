@@ -97,7 +97,7 @@ MongoDB Atlas is reported as the production database. The database deployment, c
 | DuckDNS update mechanism | Not available in repository / pending |
 | Public DNS propagation | Pending |
 | EC2 public IP mapping | Pending |
-| HTTPS/SSL | Not verified; pending |
+| HTTPS/SSL | HTTPS with Let's Encrypt is owner-reported; live certificate and redirect behavior are not independently verified |
 
 ---
 
@@ -242,8 +242,8 @@ No deployment script, Dockerfile, or repository-managed systemd/Nginx configurat
 | `CLOUDINARY_API_SECRET` | Optional | Verified public catalogue configuration |
 | `MEDIA_STORAGE_PATH` | Required in production | Verified absolute-path startup requirement |
 | `SEED_ADMIN_NAME` | Optional | Verified seed implementation |
-| `SEED_ADMIN_EMAIL` | Optional | Verified seed implementation |
-| `SEED_ADMIN_PASSWORD` | Optional | Verified seed implementation |
+| `SEED_ADMIN_EMAIL` | Required to run the seed script | Seed fails before database access if missing |
+| `SEED_ADMIN_PASSWORD` | Required to run the seed script | Seed fails before database access if missing |
 
 Production example structure:
 
@@ -455,31 +455,25 @@ The private DuckDNS token must never be documented or committed.
 
 ## 10. HTTPS and SSL
 
-### Current verified state
+### Current reported state
 
-The repository does not prove that HTTPS is configured.
-
-The README and earlier deployment documentation mention an HTTPS/Let's Encrypt design, but the project owner stated that the previously accessed application used HTTP. Therefore:
+The project owner reports that the application uses HTTPS with Let's Encrypt at `https://wallpalette.duckdns.org`. This review could not independently verify the live DNS, certificate, or redirect behavior because the available public fetch was blocked. Nginx and certificate configuration are not included in the repository.
 
 | Item | Status |
 |---|---|
-| HTTP application reachability | Previously reported |
-| HTTPS/Let's Encrypt | Pending verification |
-| Certbot configuration | Not available in repository |
-| Browser certificate | Pending verification |
+| HTTPS/Let's Encrypt | Owner-reported; not independently verified |
+| Nginx and certificate configuration | Not available in repository |
+| Browser certificate and hostname | Not independently verified |
+| HTTP-to-HTTPS redirect | Not independently verified |
 
-Do not describe a browser warning or HTTP deployment as HTTPS.
+### Verification checks
 
-### Future HTTPS setup
+1. Confirm the public DNS record resolves to the expected EC2 address.
+2. Inspect the active Nginx and certificate configuration on the host without exposing private-key material.
+3. Check the HTTPS certificate, hostname, and validity in a browser or with an approved TLS inspection tool.
+4. Confirm HTTP requests redirect to the HTTPS origin.
 
-HTTPS remains a separate future server configuration. Before setup:
-
-1. Confirm a public DNS record resolves to the EC2 public address.
-2. Confirm EC2 security/network rules permit approved HTTP/HTTPS traffic.
-3. Confirm Nginx configuration is available for review.
-4. Confirm no real certificate/private-key material is committed.
-
-No repository file provides a safe Certbot command for the current host. Server-side certificate setup must be performed by the approved operator and verified after completion.
+No certificate-management or renewal configuration is available in this repository; verify it directly with the server operator.
 
 ---
 
@@ -558,10 +552,13 @@ These records are not a substitute for final deployment verification.
 
 ```bash
 # EC2 or administrator workstation
+curl -I https://wallpalette.duckdns.org/
+
+# Separately verify that HTTP redirects to HTTPS
 curl -I http://wallpalette.duckdns.org/
 ```
 
-For HTTPS, use the verified HTTPS URL only after certificate state is confirmed.
+These commands are verification examples only; they were not run as part of this repository task.
 
 ### Backend liveness
 
@@ -573,11 +570,11 @@ curl -sS http://localhost:5000/api/health/ready
 If the API is behind Nginx:
 
 ```bash
-curl -sS http://wallpalette.duckdns.org/api/health
-curl -sS http://wallpalette.duckdns.org/api/health/ready
+curl -sS https://wallpalette.duckdns.org/api/health
+curl -sS https://wallpalette.duckdns.org/api/health/ready
 ```
 
-Use only the protocol and host actually verified on the server.
+The HTTPS origin is owner-reported; confirm the live certificate and proxy behavior before relying on these checks.
 
 `/api/health` proves process liveness. `/api/health/ready` requires MongoDB connectivity and a database ping.
 
@@ -736,7 +733,7 @@ Preserve existing files until the approved backup and restore method is verified
 | Firewall/security group | SSH and required web ports are limited; database ports are not public |
 | JWT | Strong unique production secret and secure cookie behavior |
 | CSRF | Frontend CSRF cookie/header and production origin are aligned |
-| HTTPS | HTTP/HTTPS state verified on the live host before release |
+| HTTPS | Verify the owner-reported HTTPS certificate and HTTP-to-HTTPS redirect on the live host |
 | Private media | Room/design routes remain authenticated and owner/Admin-gated |
 | Persistent storage | `MEDIA_STORAGE_PATH` is absolute and writable by the backend service |
 | Password updates | Transaction-capable MongoDB used for atomic password/session invalidation |
@@ -753,7 +750,7 @@ Preserve existing files until the approved backup and restore method is verified
 | Exact Node.js/npm versions on EC2 | Not available in repository |
 | EC2 systemd unit content | Not available in repository |
 | Nginx server configuration | Not available in repository |
-| HTTPS/Let's Encrypt certificate state | Pending; HTTP previously accessed |
+| HTTPS/Let's Encrypt certificate and redirect state | Owner-reported; not independently verified in this review |
 | DuckDNS update token/configuration | Not available in repository |
 | Persistent media mount/restart behavior | Pending server verification |
 | Atlas backup/restore procedure | Not verified |
@@ -763,7 +760,7 @@ Preserve existing files until the approved backup and restore method is verified
 | Cloudinary private media migration | No migration required for the currently inventoried database; future references require review |
 | Standalone MongoDB deletion/password transaction behavior | Standalone-only limitation, not an Atlas-specific limitation after transaction support is confirmed |
 
-The previous README described HTTPS/Let's Encrypt, but the repository and accessed HTTP state do not prove that the current server is secure over HTTPS.
+The project owner reports HTTPS/Let's Encrypt, but the live certificate, redirect, and Nginx behavior could not be independently verified in this review.
 
 ---
 
@@ -785,7 +782,7 @@ The previous README described HTTPS/Let's Encrypt, but the repository and access
 - [ ] Verify private room/design media for owner, non-owner, and Admin.
 - [ ] Verify upload, save, reopen, and download workflows.
 - [ ] Verify DNS state and public IP mapping.
-- [ ] Mark HTTPS/SSL as pending or verified based on live certificate evidence.
+- [ ] Verify the HTTPS certificate, HTTP-to-HTTPS redirect, and certificate renewal process on the live host.
 - [ ] Confirm Atlas backup/restore and media recovery procedures.
 - [ ] Record the deployed Git commit and approved rollback target.
 - [ ] Do not perform destructive database or media cleanup.

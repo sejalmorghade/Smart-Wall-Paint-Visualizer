@@ -7,7 +7,7 @@
 **Frontend:** React.js + Vite
 **Backend:** Node.js + Express.js
 **Database:** MongoDB Atlas
-**Deployment:** AWS EC2, Nginx, DuckDNS (HTTPS/SSL status pending live verification)
+**Deployment:** AWS EC2, Nginx, DuckDNS (HTTPS URL owner-reported; live TLS behavior not independently verified)
 
 ---
 
@@ -267,8 +267,8 @@ File: `backend/.env`
 | CLOUDINARY_API_SECRET | Cloudinary API secret                  |
 | MEDIA_STORAGE_PATH    | Required absolute persistent local media path in production; also stores private room/design images |
 | SEED_ADMIN_NAME       | Initial Admin name                     |
-| SEED_ADMIN_EMAIL      | Initial Admin email                    |
-| SEED_ADMIN_PASSWORD   | Initial Admin password                 |
+| SEED_ADMIN_EMAIL      | Required to run the seed script; no default |
+| SEED_ADMIN_PASSWORD   | Required to run the seed script; no default |
 
 ### Frontend Environment Variables
 
@@ -496,12 +496,11 @@ WallPalette's previously reported deployment uses AWS EC2 with Nginx and MongoDB
 | Backend Hosting  | Node.js — owner-reported systemd service `wallpalette`; unit file not in this repository |
 | Database         | MongoDB Atlas — owner-reported |
 | Domain           | DuckDNS — owner-reported |
-| HTTP             | Previously accessed at the HTTP application URL |
-| HTTPS/SSL        | Pending live server verification; not confirmed as configured |
+| HTTPS/SSL        | HTTPS URL owner-reported; live certificate and redirect behavior not independently verified |
 
 ### Live Application
 
-**Website:** [http://wallpalette.duckdns.org](http://wallpalette.duckdns.org) (HTTP; HTTPS/SSL status pending verification)
+**Website:** [https://wallpalette.duckdns.org](https://wallpalette.duckdns.org) (HTTPS URL; live TLS behavior not independently verified in this repository)
 
 ### Deployment Overview
 
@@ -510,7 +509,7 @@ WallPalette's previously reported deployment uses AWS EC2 with Nginx and MongoDB
 3. The reported production setup serves the frontend through Nginx and forwards `/api/` requests to the Node.js backend.
 4. The backend connects to MongoDB Atlas using `MONGODB_URI`.
 5. The DuckDNS domain mapping and updater configuration require live server verification.
-6. HTTPS/SSL and certificate configuration require live server verification; no HTTPS configuration is claimed by this repository.
+6. HTTPS termination and HTTP-to-HTTPS redirects are managed at the server and should be verified against the active host configuration.
 
 ### Production Configuration
 
@@ -522,7 +521,7 @@ The production environment requires appropriate values for:
 - Cloudinary credentials, optionally for public catalogue pattern assets.
 - An absolute, persistent `MEDIA_STORAGE_PATH` when using local media storage in production.
 - Nginx reverse proxy and static file configuration.
-- HTTPS/SSL settings are pending live server verification.
+- HTTPS termination and redirects are managed at the server; verify the active configuration directly on the host.
 
 ### Backup and Recovery
 
@@ -589,7 +588,7 @@ These enhancements are not part of the currently delivered Phase 1 implementatio
 
 **Repository:** https://github.com/sejalmorghade/Smart-Wall-Paint-Visualizer
 
-**Live Application:** [http://wallpalette.duckdns.org](http://wallpalette.duckdns.org) (HTTP; HTTPS/SSL pending verification)
+**Live Application:** [https://wallpalette.duckdns.org](https://wallpalette.duckdns.org) (HTTPS URL; live TLS behavior not independently verified in this repository)
 
 ---
 
