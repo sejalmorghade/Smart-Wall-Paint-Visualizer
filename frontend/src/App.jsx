@@ -15,6 +15,8 @@ import { DesignManagementPage } from './pages/admin/DesignManagementPage';
 import { UserActivityPage } from './pages/admin/UserActivityPage';
 import { SavedDesignsOverviewPage } from './pages/admin/SavedDesignsOverviewPage';
 import { SystemConfigurationsPage } from './pages/admin/SystemConfigurationsPage';
+import { UserManagementPage } from './pages/admin/UserManagementPage';
+import { FeedbackManagementPage } from './pages/admin/FeedbackManagementPage';
 import { PublicLayout } from './layouts/PublicLayout';
 
 function NotFoundPage() {
@@ -146,6 +148,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRole="admin">
                 <SystemConfigurationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/feedback"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <FeedbackManagementPage />
               </ProtectedRoute>
             }
           />

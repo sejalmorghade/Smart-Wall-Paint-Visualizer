@@ -7,7 +7,7 @@
 **Frontend:** React.js + Vite
 **Backend:** Node.js + Express.js
 **Database:** MongoDB Atlas
-**Deployment:** AWS EC2, Nginx, DuckDNS, Let's Encrypt HTTPS
+**Deployment:** AWS EC2, Nginx, DuckDNS (HTTPS/SSL status pending live verification)
 
 ---
 
@@ -23,7 +23,7 @@ WallPalette helps users preview how different paint colours and patterns may loo
 
 Users can register, log in, upload room images, manually select wall regions using Brush or Polygon tools, apply paint colours or patterns, adjust opacity, compare before-and-after results, and save or download their designs.
 
-The application also provides an Admin Portal for managing paint colours, patterns, user activity, saved designs overview, and system configurations.
+The application also provides an Admin Portal for managing paint colours, patterns, user accounts, user feedback, user activity, saved designs overview, and system configurations.
 
 ## 3. Problem Statement
 
@@ -67,12 +67,20 @@ WallPalette addresses this problem by providing a digital visualization platform
 
 - Admin dashboard with key application statistics.
 - Paint colour management (Create, Read, Update, Delete).
-- Pattern and design management.
+- Pattern management for the administrator-managed catalogue.
 - User activity monitoring.
 - Read-only saved designs overview.
+- User management with search, role filtering, and account details.
+- User feedback list, rating filter, and aggregate summary.
 - System configuration management.
 
-**Note:** User feedback is stored in the database but is not displayed as a feedback management section in the Admin Dashboard.
+Users must confirm they own or have permission to use an uploaded room image. This records the user's declaration; the application does not independently verify image ownership.
+
+### Admin Workflows
+
+Open **User Management** from the Admin sidebar to search by user name/email, filter by role, inspect account/project/design/session/feedback counts, create or edit an account, or request deletion. Deletion requires confirmation and is refused when the account has projects, sessions, feedback, or system-configuration history so related records and media are preserved.
+
+Open **User Feedback** to review ratings, comments, submission times, and the submitting user's name/email. Use the rating filter to narrow the list; the page also displays the total feedback count and average rating. The feedback screen does not expose a project reference because feedback records do not currently contain one.
 
 ## 6. Technology Stack
 
@@ -86,14 +94,14 @@ WallPalette addresses this problem by providing a digital visualization platform
 | ODM               | Mongoose                                     |
 | Authentication    | JWT, bcryptjs, HttpOnly Cookies              |
 | Security          | Helmet, CORS, CSRF Protection, Rate Limiting |
-| Image Storage     | Cloudinary, Local Development Fallback       |
+| Image Storage     | Local room/design storage; optional Cloudinary for public patterns |
 | API Testing       | Supertest, Vitest                            |
 | Frontend Testing  | Vitest                                       |
 | Version Control   | Git, GitHub                                  |
 | Hosting           | AWS EC2                                      |
 | Web Server        | Nginx                                        |
 | Domain            | DuckDNS                                      |
-| SSL Certificate   | Let's Encrypt, Certbot                       |
+| SSL Certificate   | Pending live server verification             |
 
 ## 7. Application Screenshots
 
@@ -212,11 +220,9 @@ Install the following software before setting up the project:
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/sejalmorghade/Smart-Wall-Paint-Visualizer.git
 cd Smart-Wall-Paint-Visualizer
 ```
-
-Replace the repository URL with the actual GitHub repository URL.
 
 ### Step 2: Install Dependencies
 
@@ -259,6 +265,7 @@ File: `backend/.env`
 | CLOUDINARY_CLOUD_NAME | Cloudinary cloud name                  |
 | CLOUDINARY_API_KEY    | Cloudinary API key                     |
 | CLOUDINARY_API_SECRET | Cloudinary API secret                  |
+| MEDIA_STORAGE_PATH    | Required absolute persistent local media path in production; also stores private room/design images |
 | SEED_ADMIN_NAME       | Initial Admin name                     |
 | SEED_ADMIN_EMAIL      | Initial Admin email                    |
 | SEED_ADMIN_PASSWORD   | Initial Admin password                 |
@@ -377,6 +384,13 @@ Base URL (local development):
 | Method | Endpoint                          | Description                     |
 | ------ | --------------------------------- | ------------------------------- |
 | GET    | `/admin/dashboard`                | Retrieve dashboard statistics   |
+| GET    | `/admin/users`                    | List/search/filter users         |
+| GET    | `/admin/users/:userId`            | Retrieve user details            |
+| POST   | `/admin/users`                    | Create a user                     |
+| PUT    | `/admin/users/:userId`            | Update user details               |
+| DELETE | `/admin/users/:userId`            | Delete an unreferenced user       |
+| GET    | `/admin/feedback`                 | List feedback (paginated/filterable) |
+| GET    | `/admin/feedback/summary`         | Retrieve feedback count and average |
 | GET    | `/admin/activity`                 | Retrieve user activity          |
 | GET    | `/admin/saved-designs`            | Retrieve saved designs overview |
 | GET    | `/admin/configurations`           | Retrieve system configurations  |
@@ -392,12 +406,15 @@ Base URL (local development):
 
 | Method | Endpoint  | Description            |
 | ------ | --------- | ---------------------- |
-| GET    | `/health` | Check API availability |
+| GET    | `/health` | Check API process liveness |
+| GET    | `/health/ready` | Check API and MongoDB readiness |
 
 **API Notes:**
 
 - Protected endpoints require authentication.
 - Admin-specific endpoints require Admin role authorization.
+- User deletion is rejected while any associated project, session, feedback, or system-configuration updater reference exists; deleting the authenticated admin is always rejected.
+- Local room and saved-design media require an authenticated owner or Admin. Local pattern media is served as shared catalogue content.
 - State-changing API requests are protected by CSRF verification.
 - Authentication uses secure cookie-based JWT sessions.
 - API request and response formats are handled by the backend application.
@@ -406,7 +423,7 @@ Base URL (local development):
 
 WallPalette uses MongoDB with Mongoose for database management.
 
-The application contains seven primary data models:
+The application contains seven primary data models. Field-level schemas, defaults, validation, indexes, and relationships are documented in [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md).
 
 | Model        | Purpose                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
@@ -459,41 +476,41 @@ Additional manual testing should cover:
 - Before-and-after preview.
 - Saving and downloading designs.
 - Admin colour and pattern management.
+- Admin user management and feedback review.
 - System configuration updates.
+- The ownership/permission declaration on room image uploads.
 - Feedback submission.
 
 ## 15. Deployment Information
 
-WallPalette is deployed using AWS EC2 with Nginx as the web server and MongoDB Atlas as the database.
+WallPalette's previously reported deployment uses AWS EC2 with Nginx and MongoDB Atlas. The repository does not include server-specific Nginx, systemd, DNS, SSL, or backup configuration, so the live infrastructure state must be verified separately.
 
 ### Deployment Architecture
 
-| Component        | Deployment Technology         |
-| ---------------- | ----------------------------- |
-| Hosting Server   | AWS EC2                       |
-| Operating System | Amazon Linux 2023             |
-| Web Server       | Nginx                         |
-| Frontend Hosting | Nginx static file serving     |
-| Backend Hosting  | Node.js with systemd service  |
-| Database         | MongoDB Atlas                 |
-| Domain           | DuckDNS                       |
-| HTTPS            | Let's Encrypt SSL certificate |
-| SSL Management   | Certbot                       |
+| Component        | Deployment Status |
+| ---------------- | ----------------- |
+| Hosting Server   | AWS EC2 — owner-reported |
+| Operating System | Amazon Linux 2023 — owner-reported |
+| Web Server       | Nginx — owner-reported; configuration not in this repository |
+| Frontend Hosting | Nginx static file serving — owner-reported |
+| Backend Hosting  | Node.js — owner-reported systemd service `wallpalette`; unit file not in this repository |
+| Database         | MongoDB Atlas — owner-reported |
+| Domain           | DuckDNS — owner-reported |
+| HTTP             | Previously accessed at the HTTP application URL |
+| HTTPS/SSL        | Pending live server verification; not confirmed as configured |
 
 ### Live Application
 
-**Website:** https://wallpalette.duckdns.org
+**Website:** [http://wallpalette.duckdns.org](http://wallpalette.duckdns.org) (HTTP; HTTPS/SSL status pending verification)
 
 ### Deployment Overview
 
-1. The application is hosted on an AWS EC2 instance.
-2. The production frontend build is served through Nginx.
-3. Nginx forwards `/api/` requests to the backend application.
-4. The backend connects to MongoDB Atlas using the configured database connection string.
-5. DuckDNS maps the domain to the EC2 public IP address.
-6. HTTPS is enabled using a Let's Encrypt SSL certificate.
-7. Certbot automatic renewal is configured and verified using a dry-run test.
-8. A scheduled DuckDNS updater keeps the domain IP mapping updated.
+1. The project is reported to be hosted on an AWS EC2 instance.
+2. The production Vite frontend is built with `npm run build:frontend`.
+3. The reported production setup serves the frontend through Nginx and forwards `/api/` requests to the Node.js backend.
+4. The backend connects to MongoDB Atlas using `MONGODB_URI`.
+5. The DuckDNS domain mapping and updater configuration require live server verification.
+6. HTTPS/SSL and certificate configuration require live server verification; no HTTPS configuration is claimed by this repository.
 
 ### Production Configuration
 
@@ -502,22 +519,36 @@ The production environment requires appropriate values for:
 - MongoDB Atlas connection.
 - Backend authentication secrets.
 - Frontend and backend URLs.
-- Cloudinary credentials, when using Cloudinary storage.
+- Cloudinary credentials, optionally for public catalogue pattern assets.
+- An absolute, persistent `MEDIA_STORAGE_PATH` when using local media storage in production.
 - Nginx reverse proxy and static file configuration.
-- SSL certificate and HTTPS settings.
+- HTTPS/SSL settings are pending live server verification.
 
 ### Backup and Recovery
 
-MongoDB Atlas backup and recovery settings should be maintained according to the database provider's backup configuration and the project's operational requirements.
+MongoDB Atlas backup and recovery settings should be configured and tested in the Atlas account; they cannot be verified from this repository. Before recovery, preserve the current environment files and media directory. Restore the database from the selected Atlas backup, restore any required media backup to the configured path or provider, verify environment values, start the backend, then check `/api/health` and `/api/health/ready` before making the application available.
 
-Application recovery requires restoring the appropriate database data, environment configuration, media assets, and application deployment.
+The backend connects to MongoDB before listening; Mongoose manages reconnect attempts after transient connection loss. The systemd unit and Nginx configuration are not stored in this repository, so their restart policy, proxy health checks, and recovery behavior must be verified on the host. A deployment operator should verify that systemd restarts on failure and that Nginx can reach the backend readiness endpoint.
+
+The readiness endpoint returns HTTP 503 when MongoDB is disconnected or cannot respond to a ping. The existing `/api/health` endpoint is a process liveness check and does not prove that the database is ready.
 
 ### Deployment Limitations
 
-- The application depends on the EC2 instance being available.
+- The application depends on one EC2 instance being available; this is not enterprise-grade high availability.
+- When using local production media, `MEDIA_STORAGE_PATH` must point to an absolute directory on persistent storage. Local disk on one EC2 instance is not replicated and does not provide high availability. This repository does not verify the live EC2 mount or Atlas backup configuration.
 - The DuckDNS subdomain is a free subdomain, not a custom registered domain.
 - The application uses the EC2 public IP for domain mapping.
-- Local media fallback is intended for development; production media storage should use the configured persistent media provider.
+- Local media storage defaults to `backend/uploads` in development. Production startup requires an explicitly configured absolute `MEDIA_STORAGE_PATH`; the backend creates missing subdirectories and probes write/delete access before listening. The configured directory must be on persistent storage.
+- Room and saved-design media are always stored locally, including when Cloudinary is configured. Cloudinary is used only for public catalogue pattern assets. Existing Cloudinary room/design URLs remain accessible for backward compatibility and are not automatically migrated or deleted.
+
+### Project Documentation
+
+- [Software Requirements Specification](docs/SRS_Final.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [Testing & Verification Report](docs/TESTING_VERIFICATION_REPORT.md)
+- [User Guide](docs/USER_GUIDE.md)
+- [Developer Documentation](docs/DEVELOPER_DOCUMENTATION.md)
+- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
 
 ## 16. Important Limitations
 
@@ -558,7 +589,7 @@ These enhancements are not part of the currently delivered Phase 1 implementatio
 
 **Repository:** https://github.com/sejalmorghade/Smart-Wall-Paint-Visualizer
 
-**Live Application:** https://wallpalette.duckdns.org
+**Live Application:** [http://wallpalette.duckdns.org](http://wallpalette.duckdns.org) (HTTP; HTTPS/SSL pending verification)
 
 ---
 

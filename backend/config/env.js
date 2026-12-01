@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import path from 'node:path';
 
 dotenv.config();
 
@@ -6,6 +7,9 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable must be set in production.');
+}
+if (isProduction && !process.env.MONGODB_URI?.trim()) {
+  throw new Error('MONGODB_URI environment variable must be set in production.');
 }
 
 if (!isProduction && !process.env.JWT_SECRET) {
@@ -15,6 +19,19 @@ if (!isProduction && !process.env.JWT_SECRET) {
 const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() || '';
 const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY?.trim() || '';
 const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET?.trim() || '';
+const mediaStoragePath = process.env.MEDIA_STORAGE_PATH?.trim() || '';
+const cloudinaryIsConfigured = Boolean(
+  cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret
+);
+
+if (mediaStoragePath && !path.isAbsolute(mediaStoragePath)) {
+  throw new Error('MEDIA_STORAGE_PATH must be an absolute path.');
+}
+if (isProduction && !mediaStoragePath) {
+  throw new Error(
+    'MEDIA_STORAGE_PATH must be an absolute persistent directory before starting in production.'
+  );
+}
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -28,6 +45,7 @@ export const env = {
     cloudName: cloudinaryCloudName,
     apiKey: cloudinaryApiKey,
     apiSecret: cloudinaryApiSecret,
-    isConfigured: Boolean(cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret),
+    isConfigured: cloudinaryIsConfigured,
   },
+  mediaStoragePath,
 };

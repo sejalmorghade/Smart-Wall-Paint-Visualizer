@@ -60,6 +60,28 @@ export async function closeSession(sessionIdentifier, reason = 'logout') {
   await session.save();
 }
 
+export async function closeUserSessions(userId, reason = 'password_change', dbSession) {
+  if (!userId) return;
+  const query = UserSession.find({ userId, endedAt: null });
+  if (dbSession) query.session(dbSession);
+  const sessions = await query;
+  for (const session of sessions) {
+    const now = new Date();
+    session.endedAt = now;
+    session.lastActivityAt = now;
+    session.durationSeconds = Math.max(
+      0,
+      Math.round((now.getTime() - session.startedAt.getTime()) / 1000)
+    );
+    session.endReason = reason;
+    if (dbSession) {
+      await session.save({ session: dbSession });
+    } else {
+      await session.save();
+    }
+  }
+}
+
 export async function closeExpiredSessions() {
   const configs = await getConfigMap();
   const timeoutMs = (Number(configs.sessionInactivityMinutes) || 30) * 60 * 1000;

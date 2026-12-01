@@ -23,6 +23,18 @@ function assertProjectAccess(project, user) {
   }
 }
 
+function assertOwnershipConfirmedForSave(project, req) {
+  if (project.ownershipConfirmed === true) return;
+  if (req.body?.ownershipConfirmed !== true && req.body?.ownershipConfirmed !== 'true') {
+    throw new AppError(
+      422,
+      'Confirm that you own or have permission to use this image before saving a new design'
+    );
+  }
+  project.ownershipConfirmed = true;
+  project.ownershipConfirmedAt = new Date();
+}
+
 async function attachCatalogLookup(projectObj) {
   const colorIds = new Set();
   const patternIds = new Set();
@@ -56,6 +68,9 @@ export async function createProject(req, res, next) {
     if (!req.file) {
       throw new AppError(400, 'Room image file is required');
     }
+    if (req.body?.ownershipConfirmed !== true && req.body?.ownershipConfirmed !== 'true') {
+      throw new AppError(422, 'Confirm that you own or have permission to use this image');
+    }
 
     const rawName = req.body?.projectName;
     const projectName =
@@ -77,6 +92,8 @@ export async function createProject(req, res, next) {
 
     const project = await Project.create({
       userId: req.user._id,
+      ownershipConfirmed: true,
+      ownershipConfirmedAt: new Date(),
       projectName,
       originalImageUrl: uploaded.url,
       originalImagePublicId: uploaded.publicId,
@@ -135,6 +152,7 @@ export async function updateWallSelection(req, res, next) {
 
     const project = await Project.findById(projectId);
     assertProjectAccess(project, req.user);
+    assertOwnershipConfirmedForSave(project, req);
 
     const configs = await getConfigMap();
     const sanitized = await validateWallSelection(req.body, configs, {
@@ -190,6 +208,7 @@ export async function saveDesignVersion(req, res, next) {
 
     const project = await Project.findById(projectId);
     assertProjectAccess(project, req.user);
+    assertOwnershipConfirmedForSave(project, req);
 
     if (!req.file) {
       throw new AppError(400, 'Generated final design image is required');

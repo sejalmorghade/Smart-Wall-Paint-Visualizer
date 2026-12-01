@@ -12,6 +12,12 @@ describe('Backend App Security & Health Endpoints', () => {
     expect(res.body.data.status).toBe('ok');
   });
 
+  it('GET /api/health/ready reports database unavailability', async () => {
+    const res = await request(app).get('/api/health/ready');
+    expect(res.status).toBe(503);
+    expect(res.body.success).toBe(false);
+  });
+
   it('GET /api/auth/csrf sets CSRF cookie and returns token', async () => {
     const res = await request(app).get('/api/auth/csrf');
     expect(res.status).toBe(200);

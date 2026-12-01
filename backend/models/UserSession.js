@@ -33,7 +33,7 @@ const userSessionSchema = new mongoose.Schema(
     },
     endReason: {
       type: String,
-      enum: ['logout', 'inactivity_timeout', null],
+      enum: ['logout', 'inactivity_timeout', 'password_change', null],
       default: null,
     },
   },

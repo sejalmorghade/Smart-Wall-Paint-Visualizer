@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -12,9 +14,50 @@ import colorRoutes from './routes/colorRoutes.js';
 import patternRoutes from './routes/patternRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
-import { sendSuccess } from './utils/apiResponse.js';
+import { sendError, sendSuccess } from './utils/apiResponse.js';
 import { getConfigMap } from './services/configService.js';
 import { authenticate } from './middleware/authMiddleware.js';
+import { Project } from './models/Project.js';
+
+function authorizePrivateMedia(folder) {
+  return async (req, res, next) => {
+    try {
+      const filename = req.path.slice(1);
+      if (!/^[a-f0-9-]{36}\.(jpg|png)$/i.test(filename)) {
+        return sendError(res, 404, 'Media not found');
+      }
+
+      const publicId = `local:${folder}/${filename}`;
+      const mediaFilter =
+        folder === 'rooms'
+          ? { originalImagePublicId: publicId }
+          : folder === 'designs'
+            ? { 'savedDesigns.finalImagePublicId': publicId }
+            : null;
+      if (!mediaFilter) {
+        return sendError(res, 404, 'Media not found');
+      }
+
+      const project = await Project.findOne(mediaFilter)
+        .select('userId')
+        .lean();
+
+      if (!project) {
+        return sendError(res, 404, 'Media not found');
+      }
+      if (
+        req.user.role !== 'admin' &&
+        String(project.userId) !== String(req.user._id)
+      ) {
+        return sendError(res, 403, 'You do not have permission to access this media');
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  };
+}
 
 export function createApp() {
   const app = express();
@@ -37,22 +80,49 @@ export function createApp() {
   app.use(cookieParser());
   app.use(ensureCsrfCookie);
 
-  // Serve local development fallback uploads with CORS headers for HTML5 Canvas export
+  app.use('/uploads', (_req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', env.frontendUrl);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  });
   app.use(
-    '/uploads',
-    (_req, res, next) => {
-      res.setHeader('Access-Control-Allow-Origin', env.frontendUrl);
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      next();
-    },
-    express.static(LOCAL_UPLOADS_ROOT)
+    '/uploads/rooms',
+    authenticate,
+    authorizePrivateMedia('rooms'),
+    express.static(path.join(LOCAL_UPLOADS_ROOT, 'rooms'))
+  );
+  app.use(
+    '/uploads/designs',
+    authenticate,
+    authorizePrivateMedia('designs'),
+    express.static(path.join(LOCAL_UPLOADS_ROOT, 'designs'))
+  );
+  app.use(
+    '/uploads/patterns',
+    express.static(path.join(LOCAL_UPLOADS_ROOT, 'patterns'))
   );
 
   app.get('/api/health', (_req, res) => {
     return sendSuccess(res, 200, 'WallPalette API is running', {
       status: 'ok',
-      mediaProvider: env.cloudinary.isConfigured ? 'cloudinary' : 'local-fallback',
+      mediaProvider: 'local',
+      publicPatternProvider: env.cloudinary.isConfigured ? 'cloudinary' : 'local',
     });
+  });
+
+  app.get('/api/health/ready', async (_req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+      return sendError(res, 503, 'Database is not ready');
+    }
+    try {
+      await mongoose.connection.db.admin().ping();
+      return sendSuccess(res, 200, 'WallPalette API and database are ready', {
+        status: 'ready',
+        database: 'connected',
+      });
+    } catch {
+      return sendError(res, 503, 'Database is not ready');
+    }
   });
 
   app.get('/api/projects/limits', authenticate, async (_req, res, next) => {

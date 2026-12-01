@@ -68,6 +68,15 @@ const projectSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    ownershipConfirmed: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    ownershipConfirmedAt: {
+      type: Date,
+      default: null,
+    },
     projectName: {
       type: String,
       required: [true, 'Project name is required'],

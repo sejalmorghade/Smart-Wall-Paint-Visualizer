@@ -41,6 +41,7 @@ export function WallSelectionPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [legacyOwnershipConfirmed, setLegacyOwnershipConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -252,6 +253,10 @@ export function WallSelectionPage() {
       setError('Please select at least one wall region using the Brush or Polygon tool.');
       return;
     }
+    if (project.ownershipConfirmed !== true && !legacyOwnershipConfirmed) {
+      setError('Please confirm that you own or have permission to use this room image before saving changes.');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -271,6 +276,9 @@ export function WallSelectionPage() {
           },
         })),
       };
+      if (project.ownershipConfirmed !== true) {
+        payload.ownershipConfirmed = 'true';
+      }
 
       await api.patch(`/projects/${project._id}/selection`, payload);
       if (goToPreview) {
@@ -463,6 +471,19 @@ export function WallSelectionPage() {
             </div>
           </aside>
         </div>
+
+        {project.ownershipConfirmed !== true && (
+          <div className="card" style={{ padding: 14 }}>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+              <input
+                type="checkbox"
+                checked={legacyOwnershipConfirmed}
+                onChange={(event) => setLegacyOwnershipConfirmed(event.target.checked)}
+              />
+              <span>I confirm that this existing room image is my own or that I have permission to use it.</span>
+            </label>
+          </div>
+        )}
 
         <div className="workspace-actions-bar">
           <div className="workspace-actions-group">

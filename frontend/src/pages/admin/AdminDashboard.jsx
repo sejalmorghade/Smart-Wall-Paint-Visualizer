@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw, Image, BookmarkCheck, Clock, Star } from 'lucide-react';
 import { AdminLayout } from '../../layouts/AdminLayout';
@@ -15,24 +15,33 @@ function formatDuration(seconds) {
 export function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const requestInFlight = useRef(false);
 
-  const fetchStats = async () => {
-    setLoading(true);
+  const fetchStats = useCallback(async (background = false) => {
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError('');
     try {
       const res = await api.get('/admin/dashboard');
       setStats(res.data?.data || null);
+      setLastUpdated(new Date());
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to load dashboard analytics.'));
     } finally {
       setLoading(false);
+      setRefreshing(false);
+      requestInFlight.current = false;
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchStats();
-  }, []);
+  }, [fetchStats]);
 
   return (
     <AdminLayout title="Admin Dashboard">
@@ -42,9 +51,15 @@ export function AdminDashboard() {
             <h2>KPI Overview</h2>
             <p className="form-hint">Approved application KPIs calculated from stored MongoDB records.</p>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={fetchStats} disabled={loading}>
-            <RefreshCw size={14} /> Refresh
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span className="form-hint" aria-live="polite">
+              {lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : 'Not updated yet'}
+              {refreshing ? ' · Refreshing...' : ''}
+            </span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => fetchStats(true)} disabled={loading || refreshing}>
+              <RefreshCw size={14} /> Refresh
+            </button>
+          </div>
         </div>
 
         {error && (

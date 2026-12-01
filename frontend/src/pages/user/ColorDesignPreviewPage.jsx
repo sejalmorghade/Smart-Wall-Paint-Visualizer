@@ -34,6 +34,7 @@ export function ColorDesignPreviewPage() {
 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [designName, setDesignName] = useState('');
+  const [legacyOwnershipConfirmed, setLegacyOwnershipConfirmed] = useState(false);
   const [savingDesign, setSavingDesign] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -265,6 +266,10 @@ export function ColorDesignPreviewPage() {
       setError('Please enter a name for your saved design.');
       return;
     }
+    if (project.ownershipConfirmed !== true && !legacyOwnershipConfirmed) {
+      setError('Please confirm that you own or have permission to use this room image before saving.');
+      return;
+    }
 
     setError('');
     setSavingDesign(true);
@@ -300,6 +305,9 @@ export function ColorDesignPreviewPage() {
       formData.append('image', new File([blob], 'design.png', { type: 'image/png' }));
       formData.append('designName', designName.trim());
       formData.append('wallSelection', JSON.stringify(snapshot));
+      if (project.ownershipConfirmed !== true) {
+        formData.append('ownershipConfirmed', 'true');
+      }
 
       await api.post(`/projects/${project._id}/designs`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -665,6 +673,18 @@ export function ColorDesignPreviewPage() {
                   required
                 />
               </div>
+              {project.ownershipConfirmed !== true && (
+                <div className="form-group">
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+                    <input
+                      type="checkbox"
+                      checked={legacyOwnershipConfirmed}
+                      onChange={(event) => setLegacyOwnershipConfirmed(event.target.checked)}
+                    />
+                    <span>I confirm that this existing room image is my own or that I have permission to use it.</span>
+                  </label>
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <button type="button" className="btn btn-outline" onClick={() => setShowSaveModal(false)} disabled={savingDesign}>
                   Cancel

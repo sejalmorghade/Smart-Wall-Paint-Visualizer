@@ -1,16 +1,18 @@
 import { resolveMediaUrl } from '../services/api';
 
 /**
- * Loads an image with crossOrigin='anonymous' so HTML5 Canvas export (toBlob)
- * does not taint the canvas when loading from Cloudinary or local CORS static routes.
+ * Uses credentials for private local project media and anonymous CORS for public providers.
  */
 export function loadCrossOriginImage(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    const mediaUrl = resolveMediaUrl(url);
+    img.crossOrigin = /\/uploads\/(rooms|designs)\//.test(mediaUrl)
+      ? 'use-credentials'
+      : 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
-    img.src = resolveMediaUrl(url);
+    img.src = mediaUrl;
   });
 }
 

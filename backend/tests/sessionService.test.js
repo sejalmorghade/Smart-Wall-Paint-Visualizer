@@ -2,18 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   findOne: vi.fn(),
+  find: vi.fn(),
   getConfigMap: vi.fn(),
 }));
 
 vi.mock('../models/UserSession.js', () => ({
-  UserSession: { findOne: mocks.findOne },
+  UserSession: { findOne: mocks.findOne, find: mocks.find },
 }));
 
 vi.mock('../services/configService.js', () => ({
   getConfigMap: mocks.getConfigMap,
 }));
 
-import { touchSession } from '../services/sessionService.js';
+import { closeSession, closeUserSessions, touchSession } from '../services/sessionService.js';
 
 describe('touchSession', () => {
   const sessionIdentifier = 'session-123';
@@ -23,6 +24,7 @@ describe('touchSession', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T12:00:00.000Z'));
     mocks.findOne.mockReset();
+    mocks.find.mockReset();
     mocks.getConfigMap.mockReset().mockResolvedValue({ sessionInactivityMinutes: 30 });
   });
 
@@ -80,6 +82,45 @@ describe('touchSession', () => {
     expect(session.endedAt).toEqual(new Date('2026-01-01T11:30:00.000Z'));
     expect(session.durationSeconds).toBe(5400);
     expect(session.endReason).toBe('inactivity_timeout');
+    expect(session.save).toHaveBeenCalledOnce();
+  });
+
+  it('records elapsed duration and logout reason when closing a session', async () => {
+    const session = {
+      startedAt: new Date('2026-01-01T11:30:00.000Z'),
+      lastActivityAt: new Date('2026-01-01T11:59:00.000Z'),
+      endedAt: null,
+      durationSeconds: null,
+      endReason: null,
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    mocks.findOne.mockResolvedValue(session);
+
+    await closeSession(sessionIdentifier, 'logout');
+
+    expect(session.endedAt).toEqual(new Date('2026-01-01T12:00:00.000Z'));
+    expect(session.lastActivityAt).toEqual(new Date('2026-01-01T12:00:00.000Z'));
+    expect(session.durationSeconds).toBe(1800);
+    expect(session.endReason).toBe('logout');
+    expect(session.save).toHaveBeenCalledOnce();
+  });
+
+  it('closes only the target user sessions for a password change', async () => {
+    const session = {
+      startedAt: new Date('2026-01-01T11:30:00.000Z'),
+      lastActivityAt: new Date('2026-01-01T11:59:00.000Z'),
+      endedAt: null,
+      durationSeconds: null,
+      endReason: null,
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    mocks.find.mockResolvedValue([session]);
+
+    await closeUserSessions(userId, 'password_change');
+
+    expect(mocks.find).toHaveBeenCalledWith({ userId, endedAt: null });
+    expect(session.endedAt).toEqual(new Date('2026-01-01T12:00:00.000Z'));
+    expect(session.endReason).toBe('password_change');
     expect(session.save).toHaveBeenCalledOnce();
   });
 });

@@ -9,6 +9,7 @@ export function ImageUploadPage() {
 
   const [projectName, setProjectName] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
+  const [ownershipConfirmed, setOwnershipConfirmed] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [limits, setLimits] = useState({ maxUploadSizeMB: 10, maxImageWidth: 4096, maxImageHeight: 4096 });
   const [error, setError] = useState('');
@@ -33,6 +34,7 @@ export function ImageUploadPage() {
     setError('');
     const file = e.target.files?.[0];
     if (!file) return;
+    setOwnershipConfirmed(false);
 
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
     if (!allowedTypes.includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
@@ -67,12 +69,17 @@ export function ImageUploadPage() {
       setError('Please select a JPG or PNG room photo to upload.');
       return;
     }
+    if (!ownershipConfirmed) {
+      setError('Please confirm that you own or have permission to use this image.');
+      return;
+    }
 
     setUploading(true);
     try {
       const formData = new FormData();
       formData.append('image', selectedFile);
       formData.append('projectName', projectName.trim() || 'My Room Project');
+      formData.append('ownershipConfirmed', 'true');
 
       const res = await api.post('/projects', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -169,6 +176,28 @@ export function ImageUploadPage() {
               </div>
             </div>
           )}
+
+          <div className="form-group">
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+              <input
+                type="checkbox"
+                checked={ownershipConfirmed}
+                onChange={(e) => {
+                  setOwnershipConfirmed(e.target.checked);
+                  if (e.target.checked) setError('');
+                }}
+                aria-label="Confirm image ownership or permission"
+                aria-required="true"
+              />
+              <span>
+                I confirm that this image is my own or that I have permission to use it.
+              </span>
+            </label>
+            <p className="form-hint">
+              Upload only images you own or have permission to use. Avoid images containing sensitive personal information.
+              Uploaded images are used for room paint visualization.
+            </p>
+          </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <Link to="/dashboard" className="btn btn-outline">

@@ -1,8 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   clientToNormalizedPoint,
   computeDisplayDimensions,
+  loadCrossOriginImage,
 } from '../src/utils/canvasEngine.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('Canvas Coordinate Normalization & Scaling', () => {
   it('preserves aspect ratio in computeDisplayDimensions', () => {
@@ -21,5 +26,19 @@ describe('Canvas Coordinate Normalization & Scaling', () => {
     expect(clientToNormalizedPoint(300, 150, mockCanvas)).toEqual({ x: 0.5, y: 0.5 });
     expect(clientToNormalizedPoint(50, 10, mockCanvas)).toEqual({ x: 0, y: 0 });
     expect(clientToNormalizedPoint(700, 400, mockCanvas)).toEqual({ x: 1, y: 1 });
+  });
+
+  it('loads project media with credentials for authenticated canvas access', async () => {
+    const image = { crossOrigin: null, onload: null, onerror: null };
+    Object.defineProperty(image, 'src', {
+      set(value) {
+        this.url = value;
+        this.onload();
+      },
+    });
+    vi.stubGlobal('Image', class { constructor() { return image; } });
+
+    await expect(loadCrossOriginImage('/uploads/rooms/image.png')).resolves.toBe(image);
+    expect(image.crossOrigin).toBe('use-credentials');
   });
 });

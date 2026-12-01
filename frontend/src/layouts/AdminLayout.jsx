@@ -8,6 +8,8 @@ import {
   FolderKanban,
   Settings,
   LogOut,
+  Users,
+  MessageSquareText,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
@@ -46,6 +48,12 @@ export function AdminLayout({ title, children }) {
           </NavLink>
           <NavLink to="/admin/configurations" className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}>
             <Settings size={17} /> System Configurations
+          </NavLink>
+          <NavLink to="/admin/users" className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}>
+            <Users size={17} /> User Management
+          </NavLink>
+          <NavLink to="/admin/feedback" className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}>
+            <MessageSquareText size={17} /> User Feedback
           </NavLink>
         </nav>
 
